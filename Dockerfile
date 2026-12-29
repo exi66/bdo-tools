@@ -15,6 +15,8 @@ RUN pnpm build:web
 
 FROM base
 ENV NODE_ENV=production
+# Times shown to users (bot status, logs) are Moscow time
+ENV TZ=Europe/Moscow
 # Only what the bot and the server need at runtime
 RUN pnpm install --frozen-lockfile --prod --filter "@shiel/bot..." --filter "@shiel/server..."
 COPY packages/bot/src packages/bot/src
