@@ -24,16 +24,15 @@ to look at the web only, run `dev:server` and `dev:web`. `pnpm mint-link` makes 
 
 ## Deploy
 
-- Dokploy builds the repo on **every push to `main`** with Nixpacks: `nixpacks.toml` is the whole deploy
-  configuration (install, `pnpm build:web`, `pnpm start`: bot and server in one container). The server serves
-  `packages/web/dist` and the API.
-- The deploy is already set up and works: do not change `nixpacks.toml` unless asked. It uses `pnpm-10_x`, so
-  `packageManager` stays on pnpm 10 (the other starter projects are on 12), and the `build:web` and `start` scripts
-  must keep their names.
+- A `v*` tag runs `.github/workflows/release.yml`: checks (`ci.yml`), build of the `Dockerfile`, push to
+  `ghcr.io/exi66/shiel-bot`, then Dokploy pulls the image and deploys it. Nothing is built on the server, and a push to
+  `main` does not deploy.
+- One container runs the bot and the server (`pnpm start`); the server serves `packages/web/dist` and the API. The
+  `build:web` and `start` scripts are used by the `Dockerfile`, keep their names.
 - Secrets and settings are environment variables in Dokploy; locally the root `.env` (see `.env.example`). The
-  database lives in `data/` — never commit or delete it.
-- Pushing is deploying: commit and push only when asked. CI (`.github/workflows/ci.yml`) runs on pushes/PRs to `main`
-  and does not gate the Dokploy build.
+  database lives in `data/` (mounted to `/app/data`): never commit or delete it.
+- The release needs the `DOKPLOY_URL`, `DOKPLOY_API_KEY` and `DOKPLOY_APP_ID` repository secrets.
+- Commit, tag and push only when asked.
 
 ## Rules
 

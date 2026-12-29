@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-const INVITE_URL = `https://discord.com/oauth2/authorize?client_id=${__DISCORD_CLIENT_ID__}&permissions=2147551232&integration_type=0&scope=bot`;
+const INVITE_URL = '/api/invite';
 
 /** Плейсхолдер главной страницы — позже здесь появится информация о боте. */
 export function HomePage() {

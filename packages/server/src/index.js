@@ -39,6 +39,17 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, env: config.nodeEnv });
 });
 
+// Приглашение бота на сервер: id приложения берётся из окружения, а не вшивается в сборку фронта
+app.get('/api/invite', (_req, res) => {
+  const query = new URLSearchParams({
+    client_id: config.discord.clientId,
+    permissions: '2147551232',
+    integration_type: '0',
+    scope: 'bot',
+  });
+  res.redirect(`https://discord.com/oauth2/authorize?${query}`);
+});
+
 // Каталог предметов
 app.get('/api/items', (_req, res) => {
   res.json(itemsCatalog);

@@ -37,7 +37,10 @@ pnpm dev:bot      # Discord-бот
 
 ## Прод
 
-Dokploy собирает проект при каждом пуше в `main` по `nixpacks.toml`.
+Тег `v*` запускает `.github/workflows/release.yml`: GitHub Actions проверяет проект, собирает образ по `Dockerfile`,
+пушит его в `ghcr.io/exi66/shiel-bot` и говорит Dokploy задеплоить. На сервере ничего не собирается.
+
+Локально то же самое без Docker:
 
 ```bash
 pnpm build:web    # собирает web/dist
