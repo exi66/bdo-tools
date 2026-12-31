@@ -105,9 +105,9 @@ Once:
 
 1. In Dokploy, create a Postgres service (`postgres:18`). Give it its own instance: the migrations create
    cluster-wide roles. Set up its backups.
-2. Create a Compose service with the raw provider and paste [deploy/compose.yml](deploy/compose.yml) into it
-   (again whenever that file changes). Make the two packages public on GitHub, or give Dokploy credentials for
-   the registry.
+2. Create a Compose service with the Git provider: this repository, branch `main`, compose path
+   `./deploy/compose.yml`, auto deploy off. Make the two packages public on GitHub, or give Dokploy credentials
+   for the registry.
 3. Set its environment:
 
    | Variable                                     | Value                                                  |

@@ -1,5 +1,5 @@
-# Production: the images GitHub built, one container for each service, and the database apart. This text goes
-# into a Compose service of Dokploy; the variables are its environment (see .env.example).
+# Production: the images GitHub built, one container for each service, and the database apart. A Compose service of
+# Dokploy reads this file from the repository; the variables are its environment (see .env.example).
 #
 # COMPOSE_PROFILES says which of the optional services run: solare, sieges, shiel, bot.
 
