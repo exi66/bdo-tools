@@ -38,7 +38,8 @@ runs). `pnpm test` needs Docker.
 - Class art is the game's (`public/classes`, `public/portraits`). `components/class-icons.ts` is generated from
   the SVG files by `pnpm --filter web icons`; use it through `components/class-name.tsx`.
 - Every user-facing string goes through `t()`; `ru.json` and `en.json` have the same keys.
-- Errors are toasts (`lib/toast.ts`, `lib/attempt.ts`), not text in the page.
+- Errors are toasts (`lib/toast.ts`, `lib/attempt.ts`), not text in the page; a page that could not be made at
+  all is `app/error.tsx`, which looks like the 404.
 - Tables: `components/panel.tsx`; numbers are right-aligned, fractions have one decimal, zeros are dimmed
   (`DimZero`), a missing value is `Missing`.
 
