@@ -1,3 +1,6 @@
+> **Проект переехал** в [exi66/bdo-tools](https://github.com/exi66/bdo-tools), сайт: <https://bdo.exi.moe/shiel>.
+> Этот репозиторий заархивирован.
+
 <div align="center" width="100%">
   <img src="./docs/shiel-bot.webp" width="128" alt="" />
 </div>
