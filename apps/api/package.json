@@ -14,10 +14,10 @@
     "migrate": "node src/db/migrate.ts",
     "collect:solare": "node src/collector/main.ts",
     "collect:sieges": "node src/sieges/collector.ts",
-    "collect:shiel": "node src/shiel/collector.ts",
+    "collect:umaru": "node src/umaru/collector.ts",
     "auth": "node src/auth/main.ts",
     "reparse": "node src/collector/reparse.ts",
-    "bot": "node src/shiel/bot/main.ts",
+    "bot": "node src/umaru/bot/main.ts",
     "lint": "cd ../.. && oxlint -c apps/api/.oxlintrc.json apps/api",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

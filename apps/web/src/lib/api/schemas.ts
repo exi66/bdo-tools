@@ -127,12 +127,14 @@ export const Link = z.object({
 });
 
 /** What a user may do: the slugs of apps/api/src/auth/permissions.ts. */
-export const Permission = z.enum(['maps.create', 'links.manage', 'seasons.manage', 'roles.manage', 'shiel.say']);
+export const Permission = z.enum(['maps.create', 'links.manage', 'seasons.manage', 'roles.manage', 'umaru.say']);
 
 export const Me = z.object({
   user: z.object({ id: z.string(), name: z.string(), image: z.string().nullable() }),
   permissions: z.array(Permission),
   links: z.array(Link),
+  /** The bot does not name the user's player to others. */
+  hideInDiscord: z.boolean(),
 });
 
 /** What the admin API of the sign-in service says about seasons. */
@@ -151,19 +153,19 @@ export const AdminSeasons = z.object({
   types: z.array(z.string()),
 });
 
-/** Notifications of shiel-bot, from the sign-in service. */
-export const ShielSettings = z.object({
+/** Notifications of Umaru, from the sign-in service. */
+export const UmaruSettings = z.object({
   notifyCoupons: z.boolean(),
   notifyQueue: z.boolean(),
   items: z.array(z.object({ id: z.number(), lvl: z.number() })),
 });
 
-export const ShielCatalog = z.array(
+export const UmaruCatalog = z.array(
   z.object({ id: z.number(), lvl: z.number(), name: z.string(), icon: z.string(), grade: z.number() }),
 );
 
 /** What the bot saw last; null until it has looked. */
-export const ShielMarket = z.object({
+export const UmaruMarket = z.object({
   coupons: z.object({ updatedAt: z.string(), data: z.array(z.string()) }).nullable(),
   queue: z
     .object({

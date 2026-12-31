@@ -10,7 +10,7 @@ type Props = { params: Promise<{ region: string }> };
 /** The territories and the game's region keys of their castles. */
 const TERRITORIES = [
   { key: 5, name: 'balenos', color: '#2a4149', banner: '/territories/balenos.png' },
-  { key: 32, name: 'serendia', color: '#4a3b20', banner: null },
+  { key: 32, name: 'serendia', color: '#343d17', banner: '/territories/serendia.png' },
   { key: 77, name: 'calpheon', color: '#601413', banner: '/territories/calpheon.png' },
   { key: 202, name: 'mediah', color: '#283a30', banner: '/territories/mediah.png' },
   { key: 229, name: 'valencia', color: '#302533', banner: '/territories/valencia.png' },
@@ -44,12 +44,8 @@ export default async function SiegesPage({ params }: Props) {
                 className="flex items-center gap-3 p-3 text-white"
                 style={{ backgroundColor: territory.color }}
               >
-                {territory.banner ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- A small file of the site's own.
-                  <img src={territory.banner} alt="" className="h-14 w-10 object-contain" />
-                ) : (
-                  <span aria-hidden className="h-14 w-10" />
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element -- A small file of the site's own. */}
+                <img src={territory.banner} alt="" className="h-14 w-10 object-contain" />
                 <span className="min-w-0">
                   <span className="block text-base font-medium">{t(`territory.${territory.name}`)}</span>
                   <span className="block truncate text-white/70">{owner?.name ?? t('sieges.free')}</span>

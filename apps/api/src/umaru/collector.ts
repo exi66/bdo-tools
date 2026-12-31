@@ -1,4 +1,4 @@
-// The collector of shiel: every minute the coupons and the registration queue are read and published. The
+// The collector of umaru: every minute the coupons and the registration queue are read and published. The
 // site shows them, and the bot, where it runs, tells subscribers what is new.
 import { constants } from 'node:crypto';
 import { Agent, request } from 'node:https';
@@ -53,7 +53,7 @@ function postMarket(path: string): Promise<string> {
 
 async function collectCoupons(): Promise<void> {
   const response = await fetch(couponsUrl, {
-    headers: { 'user-agent': 'shiel-bot' },
+    headers: { 'user-agent': 'Umaru' },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -67,7 +67,7 @@ async function collectQueue(): Promise<void> {
     body = JSON.parse(text);
   } catch {
     // During maintenance the market answers with a page.
-    console.warn('shiel: the market is unavailable');
+    console.warn('umaru: the market is unavailable');
     return;
   }
   await publish(pool, 'queue', parseWaitList(body));
@@ -82,7 +82,7 @@ function exclusive(name: string, run: () => Promise<void>) {
     try {
       await run();
     } catch (error) {
-      console.error(`shiel ${name}:`, error);
+      console.error(`umaru ${name}:`, error);
     } finally {
       running = false;
     }

@@ -6,7 +6,7 @@ import type { z } from 'zod';
 import { CopyButton } from '@/components/copy-button';
 import { LocalTime, RelativeTime } from '@/components/local-time';
 import { bodyClass, headClass, Panel, EmptyRow } from '@/components/panel';
-import { ShielMarket } from '@/lib/api/schemas';
+import { UmaruMarket } from '@/lib/api/schemas';
 import { useSession } from '@/components/session';
 import { useLanguage } from '@/components/use-language';
 import { getJson } from '@/lib/auth';
@@ -20,13 +20,13 @@ export function Market() {
   const { t } = useTranslation();
   const lng = useLanguage();
   const { authUrl } = useSession();
-  const [market, setMarket] = useState<z.infer<typeof ShielMarket> | null>(null);
+  const [market, setMarket] = useState<z.infer<typeof UmaruMarket> | null>(null);
 
   useEffect(() => {
     let gone = false;
     const load = async () => {
       try {
-        const parsed = await getJson(authUrl, '/api/shiel/market', ShielMarket);
+        const parsed = await getJson(authUrl, '/api/umaru/market', UmaruMarket);
         if (!gone) setMarket(parsed);
       } catch {
         if (!gone) toastError(t('common.error'));
@@ -47,18 +47,18 @@ export function Market() {
 
   const updated = (value: string) => (
     <>
-      {t('shiel.updated')} <LocalTime value={value} lng={lng} />
+      {t('umaru.updated')} <LocalTime value={value} lng={lng} />
     </>
   );
 
   return (
     <>
-      <Panel title={t('shiel.queue')} note={queue && updated(queue.updatedAt)} className="min-w-0">
+      <Panel title={t('umaru.queue')} note={queue && updated(queue.updatedAt)} className="min-w-0">
         <div className={headClass(COLUMNS)}>
-          <span className="text-left">{t('shiel.level')}</span>
-          <span className="text-left">{t('shiel.item')}</span>
-          <span>{t('shiel.price')}</span>
-          <span className="max-sm:hidden">{t('shiel.listedAt')}</span>
+          <span className="text-left">{t('umaru.level')}</span>
+          <span className="text-left">{t('umaru.item')}</span>
+          <span>{t('umaru.price')}</span>
+          <span className="max-sm:hidden">{t('umaru.listedAt')}</span>
         </div>
         {queue?.data.length ? (
           queue.data.map((lot) => (
@@ -73,11 +73,11 @@ export function Market() {
             </div>
           ))
         ) : (
-          <EmptyRow>{t('shiel.queueEmpty')}</EmptyRow>
+          <EmptyRow>{t('umaru.queueEmpty')}</EmptyRow>
         )}
       </Panel>
 
-      <Panel title={t('shiel.coupons')} note={coupons && updated(coupons.updatedAt)} className="min-w-0">
+      <Panel title={t('umaru.coupons')} note={coupons && updated(coupons.updatedAt)} className="min-w-0">
         {coupons?.data.length ? (
           coupons.data.map((code) => (
             <div
@@ -85,11 +85,11 @@ export function Market() {
               className="flex items-center justify-between gap-2 border-b px-3 py-1 last:border-b-0 hover:bg-foreground/5"
             >
               <code>{code}</code>
-              <CopyButton text={code} label={t('shiel.copy')} message={t('shiel.copied')} />
+              <CopyButton text={code} label={t('umaru.copy')} message={t('umaru.copied')} />
             </div>
           ))
         ) : (
-          <EmptyRow>{t('shiel.noCoupons')}</EmptyRow>
+          <EmptyRow>{t('umaru.noCoupons')}</EmptyRow>
         )}
       </Panel>
     </>

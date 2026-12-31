@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Check, ChevronDownIcon, Search } from 'lucide-react';
-import { GRADES, ItemIcon, keyOf, optionsOf, type Option, type Props } from '@/components/shiel/item';
+import { GRADES, ItemIcon, keyOf, optionsOf, type Option, type Props } from '@/components/umaru/item';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -41,7 +41,7 @@ export function ItemSelect({ catalog, value, onChange, disabled }: Props) {
           />
         }
       >
-        {t('shiel.item')}
+        {t('umaru.item')}
         <span className="mr-auto bg-muted px-1.5 py-0.5 font-normal tracking-normal">{value.length}</span>
         <ChevronDownIcon className="text-muted-foreground" />
       </PopoverTrigger>
@@ -51,14 +51,14 @@ export function ItemSelect({ catalog, value, onChange, disabled }: Props) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label={t('shiel.search')}
-            placeholder={t('shiel.search')}
+            aria-label={t('umaru.search')}
+            placeholder={t('umaru.search')}
             className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>
 
         {filtered.length === 0 ? (
-          <div className="py-6 text-center text-sm text-muted-foreground">{t('shiel.empty')}</div>
+          <div className="py-6 text-center text-sm text-muted-foreground">{t('umaru.empty')}</div>
         ) : (
           // Монтируется заново при каждом открытии — виртуализатор всегда видит свой scroll-элемент.
           <VirtualItemList options={filtered} selectedKeys={selectedKeys} onToggle={toggle} />

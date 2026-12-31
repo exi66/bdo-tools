@@ -1,6 +1,6 @@
 # bdo — notes for the agent
 
-Tools for Black Desert on one site: statistics of the Arena of Solare, the siege map and shiel-bot. pnpm workspace,
+Tools for Black Desert on one site: statistics of the Arena of Solare, the siege map and Umaru. pnpm workspace,
 public repository.
 `README.md` is for people who run it; `docs/SPEC.md` (Russian, sometimes edited by hand) describes the game
 API and the replay format. UI text is Russian and English; code, comments and README are English.
@@ -9,14 +9,14 @@ API and the replay format. UI text is Russian and English; code, comments and RE
 
 - `apps/api` — plain Node 24, TypeScript run as is (erasable syntax only, `.ts` in imports). `src/collector`
   (SQL in `store/`, one module per step), `src/parser`, `src/auth` (Better Auth on Hono), `db/migrations`.
-- `apps/api/src/shiel` — shiel-bot: its notifications API, and the Discord bot (`bot/main.ts`, a process of its
-  own). Tables are in schema `shiel`. It does not import the Arena's collector, and the collector does not import it.
+- `apps/api/src/umaru` — Umaru: its notifications API, and the Discord bot (`bot/main.ts`, a process of its
+  own). Tables are in schema `umaru`. It does not import the Arena's collector, and the collector does not import it.
 - `apps/web` — Next.js (app router), React, Tailwind 4, shadcn `base-sera` on Base UI. Its AGENTS.md applies.
 - `Dockerfile` — two images, `web` and `api`. `deploy/compose.yml` runs them in production, a container for each
   service, Dokploy reads it from `main`; `docker-compose.yml` is that plus `deploy/local.yml`.
 
 Each service has its own collector process (`src/collector` the Arena's, `src/sieges/collector.ts`,
-`src/shiel/collector.ts`); `COMPOSE_PROFILES` says which of them and the bot run. The bot reads what shiel's collector published.
+`src/umaru/collector.ts`); `COMPOSE_PROFILES` says which of them and the bot run. The bot reads what umaru's collector published.
 
 ## Commands
 
@@ -62,7 +62,7 @@ have every permission. A new part of `/api/admin` must be listed in `ADMIN_AREAS
 
 - Who is signed in comes from `components/session.tsx` (`useSession`), asked once for the page. Do not call
   `/api/me` from a component; client data loads through `components/use-load.ts` and `getJson` of `lib/auth.ts`.
-- Components of one area are in its folder (`admin/`, `player/`, `match/`, `shiel/`, `account/`).
+- Components of one area are in its folder (`admin/`, `player/`, `match/`, `umaru/`, `account/`).
 - The brand mark is `components/brand-logo.tsx`; its file is in `public/brand`, the preview pictures read it too.
 
 ## Siege map
@@ -75,7 +75,7 @@ Screenshots are in the database. The tile address is built in (`NEXT_PUBLIC_TILE
 ## Pages
 
 `/` is the common home; each tool has its own address with its pages under it: `/solare/<region>` (the ladder; `classes`, `me` for linking one's player,
-`player`; `/solare/match` has no region), `/sieges/<region>` (and `/sieges/map`), `/shiel`. The header's nested menu is `components/main-nav.tsx`.
+`player`; `/solare/match` has no region), `/sieges/<region>` (and `/sieges/map`), `/umaru`. The header's nested menu is `components/main-nav.tsx`.
 
 The game region is a segment after the tool on pages whose data depends on it (`/solare/eu/classes`,
 `/sieges/ru`; helpers in `lib/region.ts`). It is chosen in the header (`components/locale-menu.tsx`, beside the language), never by a

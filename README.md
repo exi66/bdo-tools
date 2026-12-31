@@ -5,7 +5,8 @@ Self-hosted tools for Black Desert Online, one site over one database:
 - **Arena of Solare** — statistics: the collector reads the game's rank list, fetches match details, downloads
   replays, parses them into Postgres and serves them read-only through PostgREST;
 - **Sieges** — who holds nodes and castles, and a siege map with shared drawings;
-- **Shiel** — a Discord bot that reports rare auction registrations and new coupons.
+- **Umaru** — a Discord bot that reports rare auction registrations and new coupons, and shows a player of the
+  Arena with `/solare` (by a mention, by the family name, or oneself).
 
 Not affiliated with Pearl Abyss. It relies on internal APIs that may change or disappear.
 
@@ -98,7 +99,7 @@ service ([deploy/compose.yml](deploy/compose.yml)). A `v*` tag runs the checks, 
 | `migrate`          | brings the database up to date and exits; the others start after it |
 | `collector-solare` | the Arena's collector, profile `solare`                             |
 | `collector-sieges` | holders of nodes and castles, profile `sieges`                      |
-| `collector-shiel`  | the auction queue and the coupons, profile `shiel`                  |
+| `collector-umaru`  | the auction queue and the coupons, profile `umaru`                  |
 | `bot`              | the Discord bot, profile `bot`                                      |
 
 Once:
@@ -112,7 +113,7 @@ Once:
 
    | Variable                                     | Value                                                  |
    | -------------------------------------------- | ------------------------------------------------------ |
-   | `COMPOSE_PROFILES`                           | `solare,sieges,shiel,bot`                              |
+   | `COMPOSE_PROFILES`                           | `solare,sieges,umaru,bot`                              |
    | `DB_ADDRESS`                                 | `<internal host of the Postgres service>:5432/<name>`  |
    | `DB_USER`, `DB_PASSWORD`                     | its user and password (letters and digits)             |
    | `AUTHENTICATOR_PASSWORD`                     | a new password for the role PostgREST logs in with     |
@@ -152,7 +153,7 @@ In `.env` locally, in the environment of the Compose service in Dokploy.
 | `DETAIL_BATCH`          | `20`                | most matches in one details request                                                |
 | `MATCH_LIMIT`           | `0`                 | queue only the newest N matches of a rank list; `0` queues all, see below          |
 | `KEEP_REPLAYS`          | `false`             | keep `.repz` files (3-6 MB each) to parse them again                               |
-| `COMPOSE_PROFILES`      |                     | which of `solare`, `sieges`, `shiel` (collectors) and `bot` run                    |
+| `COMPOSE_PROFILES`      |                     | which of `solare`, `sieges`, `umaru` (collectors) and `bot` run                    |
 | `API_BIND`, `API_PORT`  | `127.0.0.1`, `3000` | where the API listens; `0.0.0.0` exposes it                                        |
 
 The first start queues about 2000 matches per region, at 3-6 MB each. With `MATCH_LIMIT=500` it

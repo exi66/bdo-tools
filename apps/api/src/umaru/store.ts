@@ -1,4 +1,4 @@
-// Everything shiel-bot keeps. The site writes it through the API, the bot reads it.
+// Everything Umaru keeps. The site writes it through the API, the bot reads it.
 import type pg from 'pg';
 
 export type Item = { id: number; lvl: number };
@@ -23,17 +23,17 @@ export function parseItems(input: unknown, max = MAX_ITEMS): Item[] | null {
 }
 
 export async function register(pool: pg.Pool | pg.PoolClient, discordId: string): Promise<void> {
-  await pool.query('insert into shiel.subscriber (discord_id) values ($1) on conflict do nothing', [discordId]);
+  await pool.query('insert into umaru.subscriber (discord_id) values ($1) on conflict do nothing', [discordId]);
 }
 
 export async function settings(pool: pg.Pool, discordId: string): Promise<Settings> {
   const [user, items] = await Promise.all([
     pool.query(
       `select notify_coupons as "notifyCoupons", notify_queue as "notifyQueue"
-       from shiel.subscriber where discord_id = $1`,
+       from umaru.subscriber where discord_id = $1`,
       [discordId],
     ),
-    pool.query('select item_id as id, level as lvl from shiel.item where discord_id = $1 order by 1, 2', [discordId]),
+    pool.query('select item_id as id, level as lvl from umaru.item where discord_id = $1 order by 1, 2', [discordId]),
   ]);
   return { ...(user.rows[0] ?? { notifyCoupons: false, notifyQueue: false }), items: items.rows };
 }
@@ -45,15 +45,15 @@ export async function save(pool: pg.Pool, discordId: string, patch: Partial<Sett
     await db.query('begin');
     await register(db, discordId);
     await db.query(
-      `update shiel.subscriber
+      `update umaru.subscriber
        set notify_coupons = coalesce($2, notify_coupons), notify_queue = coalesce($3, notify_queue)
        where discord_id = $1`,
       [discordId, patch.notifyCoupons ?? null, patch.notifyQueue ?? null],
     );
     if (patch.items) {
-      await db.query('delete from shiel.item where discord_id = $1', [discordId]);
+      await db.query('delete from umaru.item where discord_id = $1', [discordId]);
       await db.query(
-        `insert into shiel.item (discord_id, item_id, level)
+        `insert into umaru.item (discord_id, item_id, level)
          select $1, id, lvl from jsonb_to_recordset($2) as i(id int, lvl smallint)`,
         [discordId, JSON.stringify(patch.items)],
       );
@@ -70,23 +70,23 @@ export async function save(pool: pg.Pool, discordId: string, patch: Partial<Sett
 const ids = async (pool: pg.Pool, sql: string, values: unknown[] = []): Promise<string[]> =>
   (await pool.query(sql, values)).rows.map((row) => row.discord_id as string);
 
-export const everyone = (pool: pg.Pool) => ids(pool, 'select discord_id from shiel.subscriber');
+export const everyone = (pool: pg.Pool) => ids(pool, 'select discord_id from umaru.subscriber');
 
 export const couponSubscribers = (pool: pg.Pool) =>
-  ids(pool, 'select discord_id from shiel.subscriber where notify_coupons');
+  ids(pool, 'select discord_id from umaru.subscriber where notify_coupons');
 
 /** Those who watch this item at this level and want to hear about the queue. */
 export const itemSubscribers = (pool: pg.Pool, id: number, lvl: number) =>
   ids(
     pool,
-    `select discord_id from shiel.item join shiel.subscriber using (discord_id)
+    `select discord_id from umaru.item join umaru.subscriber using (discord_id)
      where item_id = $1 and level = $2 and notify_queue`,
     [id, lvl],
   );
 
 export async function publish(pool: pg.Pool, name: 'coupons' | 'queue', data: unknown[]): Promise<void> {
   await pool.query(
-    `insert into shiel.snapshot (name, data) values ($1, $2)
+    `insert into umaru.snapshot (name, data) values ($1, $2)
      on conflict (name) do update set data = excluded.data, updated_at = now()`,
     [name, JSON.stringify(data)],
   );
@@ -94,7 +94,7 @@ export async function publish(pool: pg.Pool, name: 'coupons' | 'queue', data: un
 
 /** What was published last, by name; null for what the bot has not seen yet. */
 export async function snapshots(pool: pg.Pool) {
-  const { rows } = await pool.query('select name, data, updated_at as "updatedAt" from shiel.snapshot');
+  const { rows } = await pool.query('select name, data, updated_at as "updatedAt" from umaru.snapshot');
   const of = (name: string) => {
     const row = rows.find((r) => r.name === name);
     return row ? { updatedAt: row.updatedAt as Date, data: row.data as unknown[] } : null;

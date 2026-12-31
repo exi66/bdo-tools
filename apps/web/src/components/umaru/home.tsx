@@ -2,17 +2,17 @@
 
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/page-header';
-import { Market } from '@/components/shiel/market';
+import { Market } from '@/components/umaru/market';
 import { buttonVariants } from '@/components/ui/button';
 
 /** What the bot sees now, open to everyone. */
-export function ShielHome({ clientId }: { clientId: string }) {
+export function UmaruHome({ clientId }: { clientId: string }) {
   const { t } = useTranslation();
   return (
     <>
       <PageHeader
-        title={t('shiel.title')}
-        description={t('shiel.description')}
+        title={t('umaru.title')}
+        description={t('umaru.description')}
         action={
           clientId && (
             <a
@@ -21,7 +21,7 @@ export function ShielHome({ clientId }: { clientId: string }) {
               target="_blank"
               rel="noreferrer"
             >
-              {t('shiel.invite')}
+              {t('umaru.invite')}
             </a>
           )
         }

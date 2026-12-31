@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ShielMarket, ShielSettings } from '../../web/src/lib/api/schemas.ts';
+import { UmaruMarket, UmaruSettings } from '../../web/src/lib/api/schemas.ts';
 import { createApp } from '../src/auth/app.ts';
 import { createPool } from '../src/auth/auth.ts';
 import { loadAuthConfig } from '../src/auth/config.ts';
-import { transform, type SourceItem } from '../src/shiel/catalog.ts';
-import { newLots, parseCoupons, parseWaitList } from '../src/shiel/market.ts';
-import { couponSubscribers, itemSubscribers, parseItems, publish } from '../src/shiel/store.ts';
+import { transform, type SourceItem } from '../src/umaru/catalog.ts';
+import { newLots, parseCoupons, parseWaitList } from '../src/umaru/market.ts';
+import { couponSubscribers, itemSubscribers, parseItems, publish } from '../src/umaru/store.ts';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -101,15 +101,15 @@ test('a user sets their notifications', { skip: !url && 'no database' }, async (
       async () => [{ id: 7, lvl: 20, name: 'x', icon: 'x', grade: 3 }],
     );
     const put = (body: unknown, origin = config.frontUrl) =>
-      app.request('/api/me/shiel', {
+      app.request('/api/me/umaru', {
         method: 'PUT',
         headers: { 'x-user': 'sue', origin, 'content-type': 'application/json' },
         body: JSON.stringify(body),
       });
     const get = async () =>
-      ShielSettings.parse(await (await app.request('/api/me/shiel', { headers: { 'x-user': 'sue' } })).json());
+      UmaruSettings.parse(await (await app.request('/api/me/umaru', { headers: { 'x-user': 'sue' } })).json());
 
-    assert.equal((await app.request('/api/me/shiel')).status, 401);
+    assert.equal((await app.request('/api/me/umaru')).status, 401);
     assert.deepEqual(await get(), { notifyCoupons: false, notifyQueue: false, items: [] });
     assert.equal((await put({ notifyQueue: true }, 'https://evil.example')).status, 403);
     assert.equal((await put({ notifyQueue: 1 })).status, 400);
@@ -122,7 +122,7 @@ test('a user sets their notifications', { skip: !url && 'no database' }, async (
     assert.deepEqual(await couponSubscribers(pool), []);
 
     // What the bot saw is open to everyone.
-    const market = async () => ShielMarket.parse(await (await app.request('/api/shiel/market')).json());
+    const market = async () => UmaruMarket.parse(await (await app.request('/api/umaru/market')).json());
     assert.deepEqual(await market(), { coupons: null, queue: null });
     await publish(pool, 'coupons', ['ABCDEF123456']);
     await publish(

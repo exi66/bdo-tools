@@ -22,7 +22,7 @@ WORKDIR /app
 COPY --from=api-modules /app ./
 COPY apps/api/src apps/api/src
 COPY apps/api/db apps/api/db
-# One-off jobs, such as importing what shiel-bot had.
+# One-off jobs, such as importing what Umaru had.
 COPY apps/api/scripts apps/api/scripts
 # Where the Arena's collector keeps replays.
 RUN mkdir /data && chown node /data

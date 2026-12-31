@@ -15,6 +15,19 @@ const LINKS = `
 export const linksOf = async (pool: pg.Pool, userId: string) =>
   (await pool.query(`${LINKS} where l.user_id = $1 order by r.code`, [userId])).rows;
 
+/** Whether the user asked the bot not to name their player to others. */
+export const hiddenInDiscord = async (pool: pg.Pool, userId: string): Promise<boolean> =>
+  Boolean((await pool.query('select from auth.discord_hidden where user_id = $1', [userId])).rowCount);
+
+export async function hideInDiscord(pool: pg.Pool, userId: string, hidden: boolean) {
+  await pool.query(
+    hidden
+      ? 'insert into auth.discord_hidden (user_id) values ($1) on conflict do nothing'
+      : 'delete from auth.discord_hidden where user_id = $1',
+    [userId],
+  );
+}
+
 /** False when there was no such link. */
 async function remove(pool: pg.Pool, userId: string, region: string): Promise<boolean> {
   const result = await pool.query(

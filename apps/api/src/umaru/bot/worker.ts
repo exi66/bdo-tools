@@ -1,4 +1,4 @@
-// New coupons and new lots in the registration queue are sent to their subscribers. The shiel collector
+// New coupons and new lots in the registration queue are sent to their subscribers. The umaru collector
 // publishes them; this only looks at what it has published.
 import { ActivityType, EmbedBuilder, type Client } from 'discord.js';
 import { newLots, unixSeconds, type Lot } from '../market.ts';
@@ -68,7 +68,7 @@ export function startWorkers(client: Client<true>): NodeJS.Timeout {
     try {
       await check(client);
     } catch (error) {
-      console.error('shiel notifications:', error);
+      console.error('umaru notifications:', error);
     } finally {
       running = false;
     }

@@ -5,6 +5,9 @@ import { AdminSeasons, Me } from '../../web/src/lib/api/schemas.ts';
 import { createApp } from '../src/auth/app.ts';
 import { createAuth, createPool } from '../src/auth/auth.ts';
 import { loadAuthConfig } from '../src/auth/config.ts';
+import { cardOf, playersNamed, playersOfDiscord } from '../src/umaru/bot/players.ts';
+import names from '../src/umaru/bot/names.json' with { type: 'json' };
+import site from '../../web/src/messages/ru.json' with { type: 'json' };
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -29,6 +32,10 @@ test('Better Auth works on its schema', { skip: !url && 'no database' }, async (
   } finally {
     await pool.end();
   }
+});
+
+test("the bot's names of classes are the site's", () => {
+  assert.deepEqual(names, { classes: site.classes, stances: site.stances });
 });
 
 test('a player link is claimed and confirmed', { skip: !url && 'no database' }, async () => {
@@ -98,6 +105,19 @@ test('a player link is claimed and confirmed', { skip: !url && 'no database' }, 
     assert.equal((await call('ann', 'PUT', '/api/me/links/LT', { userNo: '42' })).status, 204);
     assert.equal((await links('ann'))[0]!.verified, true);
     assert.equal((await call('bob', 'PUT', '/api/me/links/LT', { userNo: '42' })).status, 409);
+
+    // What the bot tells: a confirmed link, unless its owner hides from others.
+    const somebody = { region: 'LT', userNo: '42', nickname: 'Somebody' };
+    assert.deepEqual(await playersOfDiscord(pool, 'ann-discord', false), [somebody]);
+    assert.deepEqual(await playersOfDiscord(pool, 'bob-discord', false), []);
+    assert.equal((await call('ann', 'PUT', '/api/me/discord', { hidden: 'yes' })).status, 400);
+    assert.equal((await call('ann', 'PUT', '/api/me/discord', { hidden: true })).status, 204);
+    assert.equal(Me.parse(await (await call('ann', 'GET', '/api/me')).json()).hideInDiscord, true);
+    assert.deepEqual(await playersOfDiscord(pool, 'ann-discord', false), []);
+    assert.deepEqual(await playersOfDiscord(pool, 'ann-discord', true), [somebody]);
+    assert.equal((await call('ann', 'PUT', '/api/me/discord', { hidden: false })).status, 204);
+    assert.deepEqual(await playersNamed(pool, 'SOMEBODY'), [somebody]);
+    assert.equal(await cardOf(pool, somebody), null);
 
     assert.equal((await call('ann', 'DELETE', '/api/me/links/LT')).status, 204);
     assert.deepEqual(await links('ann'), []);

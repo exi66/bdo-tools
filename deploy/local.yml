@@ -50,7 +50,7 @@ services:
 
   collector-solare: *api-image
   collector-sieges: *api-image
-  collector-shiel: *api-image
+  collector-umaru: *api-image
   bot: *api-image
 
 networks:

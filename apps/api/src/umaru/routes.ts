@@ -5,7 +5,7 @@ import type { CatalogItem } from './catalog.ts';
 import { parseItems, save, settings, type Settings } from './store.ts';
 
 /** The notifications of the signed-in user. The caller has checked the session and set `discordId`. */
-export function shielRoutes(pool: pg.Pool, catalog: () => Promise<CatalogItem[]>) {
+export function umaruRoutes(pool: pg.Pool, catalog: () => Promise<CatalogItem[]>) {
   const routes = new Hono<{ Variables: { discordId: string } }>();
 
   routes.get('/', async (c) => c.json(await settings(pool, c.get('discordId'))));

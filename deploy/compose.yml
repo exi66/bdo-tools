@@ -1,7 +1,7 @@
 # Production: the images GitHub built, one container for each service, and the database apart. A Compose service of
 # Dokploy reads this file from the repository; the variables are its environment (see .env.example).
 #
-# COMPOSE_PROFILES says which of the optional services run: solare, sieges, shiel, bot.
+# COMPOSE_PROFILES says which of the optional services run: solare, sieges, umaru, bot.
 
 x-api: &api
   image: ghcr.io/exi66/bdo-tools-api:${IMAGE_TAG:-latest}
@@ -107,10 +107,10 @@ services:
     environment:
       <<: [*database, *collector]
 
-  collector-shiel:
+  collector-umaru:
     <<: [*api, *migrated]
-    profiles: [shiel]
-    command: ["node", "src/shiel/collector.ts"]
+    profiles: [umaru]
+    command: ["node", "src/umaru/collector.ts"]
     environment:
       <<: *database
       MARKET_URL: ${MARKET_URL:-https://trade.ru.playblackdesert.com/}
@@ -121,7 +121,7 @@ services:
   bot:
     <<: [*api, *migrated]
     profiles: [bot]
-    command: ["node", "src/shiel/bot/main.ts"]
+    command: ["node", "src/umaru/bot/main.ts"]
     environment:
       <<: *database
       DISCORD_TOKEN: ${DISCORD_TOKEN:-}

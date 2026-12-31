@@ -1,4 +1,4 @@
-// The Discord bot of shiel, a process of its own like the collector.
+// The Discord bot of umaru, a process of its own like the collector.
 import { ActivityType, Client, Events, GatewayIntentBits, MessageFlags, Partials } from 'discord.js';
 import { everyone } from '../store.ts';
 import { discordCan } from '../../auth/permissions.ts';
@@ -26,9 +26,9 @@ const client = new Client({
 
 let timer: NodeJS.Timeout | undefined;
 client.once(Events.ClientReady, (ready) => {
-  console.log(`shiel: logged in as ${ready.user.tag}`);
+  console.log(`umaru: logged in as ${ready.user.tag}`);
   // The set is written whole, so that removed commands disappear.
-  ready.application.commands.set(definitions()).catch((error: unknown) => console.error('shiel commands:', error));
+  ready.application.commands.set(definitions()).catch((error: unknown) => console.error('umaru commands:', error));
   timer = startWorkers(ready);
 });
 
@@ -36,7 +36,7 @@ client.on(Events.InteractionCreate, (interaction) => {
   if (!interaction.isChatInputCommand()) return;
   const command = COMMANDS.find((c) => c.name === interaction.commandName);
   command?.run(interaction).catch((error: unknown) => {
-    console.error(`shiel /${command.name}:`, error);
+    console.error(`umaru /${command.name}:`, error);
     const answer = { content: 'Не удалось выполнить команду :(', flags: MessageFlags.Ephemeral } as const;
     void (interaction.deferred || interaction.replied ? interaction.followUp(answer) : interaction.reply(answer)).catch(
       () => null,
@@ -48,12 +48,12 @@ client.on(Events.MessageCreate, (message) => {
   const text = SAY.exec(message.content)?.[1];
   if (!text) return;
   void (async () => {
-    if (!(await discordCan(pool, config.admins, message.author.id, 'shiel.say'))) return;
+    if (!(await discordCan(pool, config.admins, message.author.id, 'umaru.say'))) return;
     const sent = await sendDirect(client, await everyone(pool), (user) => ({
       content: text.replaceAll('@user', `${user}`),
     }));
     await message.reply(`Отправлено: ${sent}`);
-  })().catch((error: unknown) => console.error('shiel say:', error));
+  })().catch((error: unknown) => console.error('umaru say:', error));
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

@@ -1,7 +1,10 @@
 // What the commands and the workers share. Set once by main.ts.
+import { EmbedBuilder } from 'discord.js';
 import pg from 'pg';
 
 export const EMBED_COLOR = 2829617;
+
+export const embed = (title: string) => new EmbedBuilder().setColor(EMBED_COLOR).setTitle(title);
 
 export const config = {
   token: process.env.DISCORD_TOKEN ?? '',

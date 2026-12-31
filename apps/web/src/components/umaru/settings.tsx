@@ -6,31 +6,31 @@ import { XIcon } from 'lucide-react';
 import type { z } from 'zod';
 import { PageHeader } from '@/components/page-header';
 import { Panel } from '@/components/panel';
-import { keyOf, type CatalogItem, type SelectedItem } from '@/components/shiel/item';
-import { ItemSelect } from '@/components/shiel/item-select';
-import { SelectedItems } from '@/components/shiel/selected-items';
+import { keyOf, type CatalogItem, type SelectedItem } from '@/components/umaru/item';
+import { ItemSelect } from '@/components/umaru/item-select';
+import { SelectedItems } from '@/components/umaru/selected-items';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { ShielCatalog, ShielSettings } from '@/lib/api/schemas';
+import { UmaruCatalog, UmaruSettings } from '@/lib/api/schemas';
 import { useAttempt } from '@/lib/attempt';
 import { SignInButton, useReportUnavailable, useSession } from '@/components/session';
 import { call, getJson } from '@/lib/auth';
 import { toastError } from '@/lib/toast';
 
-type Settings = z.infer<typeof ShielSettings>;
+type Settings = z.infer<typeof UmaruSettings>;
 
 /** What the bot tells the signed-in person about. */
-export function ShielSettingsPanel() {
+export function UmaruSettingsPanel() {
   const { t } = useTranslation();
   const { session } = useSession();
   useReportUnavailable();
 
   return (
     <>
-      <PageHeader title={t('nav.settings')} description={t('shiel.menuSettings')} />
+      <PageHeader title={t('nav.settings')} description={t('umaru.menuSettings')} />
       {session.state === 'guest' && (
         <>
-          <p>{t('shiel.signInFirst')}</p>
+          <p>{t('umaru.signInFirst')}</p>
           <SignInButton className="self-start" />
         </>
       )}
@@ -52,8 +52,8 @@ function Notifications() {
     async function load() {
       try {
         const [parsed, list] = await Promise.all([
-          getJson(authUrl, '/api/me/shiel', ShielSettings),
-          getJson(authUrl, '/api/shiel/items', ShielCatalog),
+          getJson(authUrl, '/api/me/umaru', UmaruSettings),
+          getJson(authUrl, '/api/umaru/items', UmaruCatalog),
         ]);
         setCatalog(list);
         setSaved(parsed);
@@ -71,9 +71,9 @@ function Notifications() {
   /** The list of items on screen is left as it is: it may have changes that are not saved yet. */
   const save = async (patch: Partial<Settings>) => {
     setBusy(true);
-    const response = await attempt(() => call(authUrl, '/api/me/shiel', 'PUT', patch));
+    const response = await attempt(() => call(authUrl, '/api/me/umaru', 'PUT', patch));
     if (response?.ok) {
-      const parsed = ShielSettings.safeParse(await response.json());
+      const parsed = UmaruSettings.safeParse(await response.json());
       if (parsed.success) setSaved(parsed.data);
     }
     setBusy(false);
@@ -87,12 +87,12 @@ function Notifications() {
       <Panel className="min-w-0">
         {(['notifyCoupons', 'notifyQueue'] as const).map((key) => (
           <label key={key} className="flex items-center justify-between gap-3 border-b px-3 py-3 last:border-b-0">
-            <span>{t(`shiel.${key}`)}</span>
+            <span>{t(`umaru.${key}`)}</span>
             <Switch checked={saved[key]} disabled={busy} onCheckedChange={(value) => void save({ [key]: value })} />
           </label>
         ))}
       </Panel>
-      <h2 className="mt-2 font-medium">{t('shiel.tracked')}</h2>
+      <h2 className="mt-2 font-medium">{t('umaru.tracked')}</h2>
       <div className="flex flex-wrap items-center gap-2 max-sm:*:first:flex-1">
         <ItemSelect catalog={catalog} value={items} onChange={setItems} disabled={busy} />
         {changed && (
@@ -112,7 +112,7 @@ function Notifications() {
           disabled={busy || !changed}
           onClick={() => void save({ items })}
         >
-          {t('shiel.save')}
+          {t('umaru.save')}
         </Button>
       </div>
       <SelectedItems catalog={catalog} value={items} onChange={setItems} disabled={busy} />

@@ -35,11 +35,11 @@ const NAV = [
     ],
   },
   {
-    href: '/shiel',
-    title: 'nav.shiel',
+    href: '/umaru',
+    title: 'nav.umaru',
     pages: [
-      { href: '/shiel', title: 'nav.home', text: 'shiel.menuHome' },
-      { href: '/shiel/settings', title: 'nav.settings', text: 'shiel.menuSettings' },
+      { href: '/umaru', title: 'nav.home', text: 'umaru.menuHome' },
+      { href: '/umaru/settings', title: 'nav.settings', text: 'umaru.menuSettings' },
     ],
   },
 ] as const;

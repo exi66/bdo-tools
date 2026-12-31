@@ -1,9 +1,9 @@
 // What the picker of items and the list of the chosen ones share.
 import type { z } from 'zod';
-import type { ShielCatalog } from '@/lib/api/schemas';
+import type { UmaruCatalog } from '@/lib/api/schemas';
 import { cn } from '@/lib/utils';
 
-export type CatalogItem = z.infer<typeof ShielCatalog>[number];
+export type CatalogItem = z.infer<typeof UmaruCatalog>[number];
 export type SelectedItem = { id: number; lvl: number };
 
 const ICON_BASE = 'https://cdn.bdolytics.com/img/';

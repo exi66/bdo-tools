@@ -1,7 +1,8 @@
-import { Bot, Map } from 'lucide-react';
+import { Bot } from 'lucide-react';
 import type { Metadata } from 'next';
 import { BrandLogo } from '@/components/brand-logo';
 import { Link } from '@/components/link';
+import { SiegesIcon } from '@/components/sieges-icon';
 import { SolareIcon } from '@/components/solare-icon';
 import { getTranslation } from '@/lib/server';
 
@@ -15,8 +16,8 @@ export default async function HomePage() {
   const { t } = await getTranslation();
   const tools = [
     { href: '/solare', title: t('nav.solare'), text: t('solare.description'), icon: <SolareIcon aria-hidden /> },
-    { href: '/sieges', title: t('nav.sieges'), text: t('sieges.description'), icon: <Map aria-hidden /> },
-    { href: '/shiel', title: t('nav.shiel'), text: t('shiel.description'), icon: <Bot aria-hidden /> },
+    { href: '/sieges', title: t('nav.sieges'), text: t('sieges.description'), icon: <SiegesIcon aria-hidden /> },
+    { href: '/umaru', title: t('nav.umaru'), text: t('umaru.description'), icon: <Bot aria-hidden /> },
   ];
   return (
     // In the middle of what the header leaves, a little above centre.
@@ -24,7 +25,7 @@ export default async function HomePage() {
       {/* The mark, and under its right half whom the site is for. */}
       <h1 className="flex w-80 flex-col items-end gap-1 sm:w-96">
         <BrandLogo alt="exi.moe" className="h-auto w-full" />
-        <span className="text-xs whitespace-nowrap text-muted-foreground sm:text-sm">{t('app.tagline')}</span>
+        <span className="text-brand-gradient text-xs font-bold whitespace-nowrap sm:text-sm">{t('app.tagline')}</span>
       </h1>
       <nav className="flex w-full flex-wrap justify-center gap-4">
         {tools.map((tool) => (

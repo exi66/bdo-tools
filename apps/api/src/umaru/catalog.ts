@@ -80,7 +80,7 @@ async function load(): Promise<CatalogItem[]> {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return transform(((await response.json()) as { items: SourceItem[] }).items);
   } catch (error) {
-    console.warn(`shiel: the item catalogue is unavailable (${(error as Error).message}), using the saved copy`);
+    console.warn(`umaru: the item catalogue is unavailable (${(error as Error).message}), using the saved copy`);
     return transform((JSON.parse(readFileSync(SAVED, 'utf8')) as { items: SourceItem[] }).items);
   }
 }

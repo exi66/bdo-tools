@@ -6,10 +6,11 @@ import { createMiddleware } from 'hono/factory';
 import type pg from 'pg';
 import type { AuthConfig } from './config.ts';
 import { mapRoutes } from '../map/routes.ts';
-import { loadCatalog } from '../shiel/catalog.ts';
-import { shielRoutes } from '../shiel/routes.ts';
-import { snapshots } from '../shiel/store.ts';
-import { adminLinkRoutes, linksOf, myLinkRoutes } from './links.ts';
+import { loadCatalog } from '../umaru/catalog.ts';
+import { umaruRoutes } from '../umaru/routes.ts';
+import { snapshots } from '../umaru/store.ts';
+import { adminLinkRoutes, hiddenInDiscord, hideInDiscord, linksOf, myLinkRoutes } from './links.ts';
+import { bodyOf } from '../http.ts';
 import { seasonRoutes } from './seasons.ts';
 import { permissionsOf, type Permission } from './permissions.ts';
 import { roleRoutes, userRoutes } from './roles.ts';
@@ -83,7 +84,15 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth, 
   app.get('/api/me', signedIn, async (c) => {
     const { id, name, image } = c.get('user');
     const user = { id, name, image: image ?? null };
-    return c.json({ user, permissions: c.get('permissions'), links: await linksOf(pool, id) });
+    const [links, hidden] = await Promise.all([linksOf(pool, id), hiddenInDiscord(pool, id)]);
+    return c.json({ user, permissions: c.get('permissions'), links, hideInDiscord: hidden });
+  });
+
+  app.put('/api/me/discord', async (c) => {
+    const { hidden } = await bodyOf(c.req.raw);
+    if (typeof hidden !== 'boolean') return c.json({ error: 'hidden is required' }, 400);
+    await hideInDiscord(pool, c.get('user').id, hidden);
+    return c.body(null, 204);
   });
 
   app.route('/api/me/links', myLinkRoutes(pool));
@@ -91,9 +100,9 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth, 
   app.route('/api/admin/seasons', seasonRoutes(pool));
   app.route('/api/admin/roles', roleRoutes(pool));
   app.route('/api/admin/users', userRoutes(pool));
-  app.route('/api/me/shiel', shielRoutes(pool, catalog));
-  app.get('/api/shiel/items', async (c) => c.json(await catalog()));
-  app.get('/api/shiel/market', async (c) => c.json(await snapshots(pool)));
+  app.route('/api/me/umaru', umaruRoutes(pool, catalog));
+  app.get('/api/umaru/items', async (c) => c.json(await catalog()));
+  app.get('/api/umaru/market', async (c) => c.json(await snapshots(pool)));
 
   return app;
 }

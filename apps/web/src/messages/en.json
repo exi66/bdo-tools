@@ -9,7 +9,7 @@
     "leaderboard": "Ladder",
     "classes": "Classes",
     "admin": "Admin",
-    "shiel": "Bot",
+    "umaru": "Bot",
     "sieges": "Sieges",
     "solare": "AoS",
     "overview": "Overview",
@@ -90,7 +90,8 @@
     "unavailable": "The sign-in service is not available",
     "enter": "Sign in",
     "find": "Find",
-    "status": "Status"
+    "status": "Status",
+    "hideInDiscord": "Do not show my player in Discord to those who mention me"
   },
   "admin": {
     "title": "Link claims",
@@ -192,8 +193,8 @@
     "builtBy": "Built by",
     "sourceCode": "All source code is available on"
   },
-  "shiel": {
-    "description": "Reports rare items registered on the auction house and new coupons in Discord.",
+  "umaru": {
+    "description": "A Discord bot: reports rare auction registrations and new coupons, shows the statistics of Arena of Solare players.",
     "invite": "Add the bot",
     "signInFirst": "Sign in to set up notifications.",
     "notifyCoupons": "Coupon notifications",
@@ -221,7 +222,7 @@
     "copied": "Coupon copied",
     "menuHome": "The auction queue and coupons.",
     "menuSettings": "Notifications and tracked items.",
-    "title": "shiel-bot"
+    "title": "Umaru"
   },
   "sieges": {
     "description": "Territory owners and node-holding guilds of Black Desert.",
@@ -247,7 +248,7 @@
     "roles": {
       "manage": "Manage roles"
     },
-    "shiel": {
+    "umaru": {
       "say": "Write to everyone through the bot"
     }
   },

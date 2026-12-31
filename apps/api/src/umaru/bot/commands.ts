@@ -3,27 +3,31 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  EmbedBuilder,
   MessageFlags,
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
 } from 'discord.js';
 import { unixSeconds } from '../market.ts';
 import { register } from '../store.ts';
-import { config, EMBED_COLOR, pool } from './context.ts';
+import { config, embed, pool } from './context.ts';
 import { replyPaged } from './pages.ts';
+import { solare } from './solare.ts';
 import { published } from './worker.ts';
 
 // Both leave room under Discord's limits: of an embed's description and of a field.
 const COUPONS_PER_PAGE = 20;
 const LOTS_PER_PAGE = 10;
 
-const embed = (title: string) => new EmbedBuilder().setColor(EMBED_COLOR).setTitle(title);
-
 const chunks = <T>(list: T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
-type Command = { name: string; description: string; run(interaction: ChatInputCommandInteraction): Promise<unknown> };
+type Command = {
+  name: string;
+  description: string;
+  /** Adds the options of a command that has them. */
+  options?(builder: SlashCommandBuilder): unknown;
+  run(interaction: ChatInputCommandInteraction): Promise<unknown>;
+};
 
 export const COMMANDS: Command[] = [
   {
@@ -32,8 +36,8 @@ export const COMMANDS: Command[] = [
     run(interaction) {
       const site = new ButtonBuilder().setLabel('Сайт').setStyle(ButtonStyle.Link).setURL(config.siteUrl);
       const about = embed('О проекте').setDescription(
-        'Бот для отслеживания регистрации редких предметов на аукционе Black Desert Online. ' +
-          'Поддерживает только русскоговорящий регион.',
+        'Бот для отслеживания регистрации редких предметов на аукционе Black Desert Online (только ' +
+          'русскоговорящий регион) и статистики игроков Арены Солларе.',
       );
       return interaction.reply({
         embeds: [about],
@@ -78,6 +82,16 @@ export const COMMANDS: Command[] = [
     },
   },
   {
+    name: 'solare',
+    description: 'Статистика игрока на Арене Солларе',
+    options(builder) {
+      builder
+        .addUserOption((o) => o.setName('user').setDescription('Участник Discord с привязанным персонажем'))
+        .addStringOption((o) => o.setName('family').setDescription('Фамилия игрока').setMaxLength(32));
+    },
+    run: solare,
+  },
+  {
     name: 'ping',
     description: 'Проверить работоспособность',
     run(interaction) {
@@ -94,11 +108,15 @@ export const COMMANDS: Command[] = [
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       await register(pool, interaction.user.id);
       return interaction.editReply(
-        `Войдите через Discord и настройте уведомления: ${new URL('/ru/shiel/settings', config.siteUrl)}`,
+        `Войдите через Discord и настройте уведомления: ${new URL('/ru/umaru/settings', config.siteUrl)}`,
       );
     },
   },
 ];
 
 export const definitions = () =>
-  COMMANDS.map(({ name, description }) => new SlashCommandBuilder().setName(name).setDescription(description).toJSON());
+  COMMANDS.map(({ name, description, options }) => {
+    const builder = new SlashCommandBuilder().setName(name).setDescription(description);
+    options?.(builder);
+    return builder.toJSON();
+  });
