@@ -36,6 +36,8 @@ WORKDIR /app
 COPY --from=web-build /app/apps/web/.next/standalone ./
 COPY --from=web-build /app/apps/web/.next/static apps/web/.next/static
 COPY --from=web-build /app/apps/web/public apps/web/public
+# The server writes its cache here (optimized images among it).
+RUN mkdir -p apps/web/.next/cache && chown node apps/web/.next/cache
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=5173 HOSTNAME=0.0.0.0
 USER node
 EXPOSE 5173
