@@ -1,7 +1,8 @@
 .local/
 .playwright-mcp/
 node_modules/
-data/
+/data/
+/apps/api/data/
 .env
 .next/
 next-env.d.ts

@@ -5,30 +5,30 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Missing } from '@/components/missing';
-import { bodyClass, headClass, Panel } from '@/components/panel';
+import { bodyClass, headClass, Panel, EmptyRow } from '@/components/panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LeaderboardRow } from '@/lib/api/schemas';
 import { useAttempt } from '@/lib/attempt';
 import { classLabel } from '@/lib/game';
 import type { Language } from '@/lib/i18n';
 
-const COLUMNS = 'grid-cols-[3.5rem_minmax(8rem,1fr)_10rem_7rem]';
+// On a phone the class is only its icon, before the name.
+const COLUMNS = 'grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:grid-cols-[3.5rem_minmax(8rem,1fr)_10rem_7rem]';
 
 type Props = {
   apiUrl: string;
-  regions: string[];
+  /** The region chosen in the header. */
+  region: string;
   lng: Language;
   onFound: (count: number) => void;
   onClaim: (region: string, userNo: number) => void;
 };
 
 /** Finds oneself on the rank list by family name. */
-export function PlayerSearch({ apiUrl, regions, lng, onFound, onClaim }: Props) {
+export function PlayerSearch({ apiUrl, region, lng, onFound, onClaim }: Props) {
   const { t } = useTranslation();
   const attempt = useAttempt();
-  const [region, setRegion] = useState(regions[0]!);
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<LeaderboardRow[] | null>(null);
 
@@ -59,25 +59,6 @@ export function PlayerSearch({ apiUrl, regions, lng, onFound, onClaim }: Props) 
             void find();
           }}
         >
-          <Select
-            modal={false}
-            value={region}
-            onValueChange={(value) => {
-              if (value) setRegion(value);
-              show(null);
-            }}
-          >
-            <SelectTrigger aria-label={t('common.region')} className="min-w-28">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false} align="start">
-              {regions.map((r) => (
-                <SelectItem key={r} value={r}>
-                  {r}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -90,20 +71,27 @@ export function PlayerSearch({ apiUrl, regions, lng, onFound, onClaim }: Props) 
         </form>
       </section>
 
-      {found?.length === 0 && <p className="text-muted-foreground">{t('common.empty')}</p>}
+      {found?.length === 0 && (
+        <Panel className="min-w-0">
+          <EmptyRow>{t('common.empty')}</EmptyRow>
+        </Panel>
+      )}
       {found && found.length > 0 && (
-        <Panel className="min-w-144">
+        <Panel className="min-w-0 sm:min-w-144">
           <div className={headClass(COLUMNS)}>
             <span className="text-center">{t('stats.place')}</span>
             <span className="text-left">{t('common.player')}</span>
-            <span className="text-left">{t('common.class')}</span>
+            <span className="text-left max-sm:hidden">{t('common.class')}</span>
             <span />
           </div>
           {found.map((player) => (
             <div key={player.user_no} className={bodyClass(COLUMNS)}>
               <span className="text-center">{player.place}</span>
-              <span className="text-left font-medium">{player.nickname}</span>
-              <span className="text-left">
+              <span className="flex items-center gap-1.5 text-left font-medium">
+                {player.classes[0] && <ClassIcon classId={player.classes[0].class_id} className="sm:hidden" />}
+                {player.nickname}
+              </span>
+              <span className="text-left max-sm:hidden">
                 {player.classes[0] ? (
                   <span className="inline-flex items-center gap-1.5 align-middle">
                     <ClassIcon classId={player.classes[0].class_id} />

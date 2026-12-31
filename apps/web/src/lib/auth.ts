@@ -1,9 +1,7 @@
 // The sign-in service of apps/api, called from the browser with the session cookie.
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import { z } from 'zod';
-import { Me } from './api/schemas';
 
 export { Link } from './api/schemas';
 
@@ -31,21 +29,9 @@ export async function signIn(authUrl: string): Promise<boolean> {
   }
 }
 
-export type Session =
-  { state: 'loading' } | { state: 'guest' } | { state: 'unavailable' } | { state: 'user'; me: z.infer<typeof Me> };
-
-export function useSession(authUrl: string) {
-  const [session, setSession] = useState<Session>({ state: 'loading' });
-  const reload = useCallback(async () => {
-    try {
-      const response = await call(authUrl, '/api/me');
-      if (response.status === 401) return setSession({ state: 'guest' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      setSession({ state: 'user', me: Me.parse(await response.json()) });
-    } catch {
-      setSession({ state: 'unavailable' });
-    }
-  }, [authUrl]);
-  useEffect(() => void reload(), [reload]);
-  return { session, reload };
+/** A GET of the sign-in service, checked against its schema. */
+export async function getJson<T extends z.ZodType>(authUrl: string, path: string, schema: T): Promise<z.infer<T>> {
+  const response = await call(authUrl, path);
+  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+  return schema.parse(await response.json());
 }

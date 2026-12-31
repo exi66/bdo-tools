@@ -1,4 +1,4 @@
-// One independent loop per region: rank list when due, then a batch of match details, then one replay.
+// The collector of the Arena. One independent loop per region: rank list when due, then a batch of match details, then one replay.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';

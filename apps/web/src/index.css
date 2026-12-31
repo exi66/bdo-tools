@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist-mono";
+@import "./sieges/sieges.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -219,4 +220,10 @@
   .bg-brand-gradient, .text-brand-gradient {
     animation: none;
     }
+}
+
+/* The page's width, as on exi.moe. */
+@utility container {
+  margin-inline: auto;
+  padding-inline: 2rem;
 }

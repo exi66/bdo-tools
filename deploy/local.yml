@@ -1,0 +1,61 @@
+# What a local run adds to compose.yml: a database of its own, images built here and ports on this machine.
+# The services of the api image share one: `migrate` builds it, the others only use it (two builds of one
+# name at once fail).
+x-api-image: &api-image
+  image: bdo-tools-api:local
+  pull_policy: never
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: solare
+      POSTGRES_DB: solare
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "solare", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    image: bdo-tools-api:local
+    pull_policy: build
+    build:
+      context: .
+      target: api
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgrest:
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-3000}:3000"
+
+  auth:
+    <<: *api-image
+    ports:
+      - "${API_BIND:-127.0.0.1}:${AUTH_PORT:-3001}:3001"
+
+  web:
+    image: bdo-tools-web:local
+    pull_policy: build
+    build:
+      context: .
+      target: web
+    ports:
+      - "${API_BIND:-127.0.0.1}:${WEB_PORT:-5173}:5173"
+
+  collector-solare: *api-image
+  collector-sieges: *api-image
+  collector-shiel: *api-image
+  bot: *api-image
+
+networks:
+  dokploy-network:
+    external: false
+
+volumes:
+  pgdata:

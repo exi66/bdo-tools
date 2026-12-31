@@ -1,5 +1,6 @@
 // All SQL the collector runs, one module per step.
 import pg from 'pg';
+import * as guilds from './guilds.ts';
 import * as rankList from './rank-list.ts';
 import * as ratings from './ratings.ts';
 import * as records from './records.ts';
@@ -19,6 +20,9 @@ export class Store {
 
   rankAgeMs = this.bind(rankList.rankAgeMs);
   saveRankList = this.bind(rankList.saveRankList);
+
+  guildAgeMs = this.bind(guilds.guildAgeMs);
+  saveGuilds = this.bind(guilds.saveGuilds);
 
   claimBatch = this.bind(records.claimBatch);
   releaseBatch = this.bind(records.releaseBatch);

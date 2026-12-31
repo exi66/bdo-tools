@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Link } from '@/components/link';
 import { Fragment } from 'react';
 import {
   Breadcrumb,
@@ -12,7 +12,8 @@ import {
 /** The way to the current page; the last item is the page itself. */
 export function Crumbs({ items }: { items: { label: string; href?: string }[] }) {
   return (
-    <Breadcrumb>
+    // As far from the header of the site as the title of the other pages.
+    <Breadcrumb className="pt-6">
       {/* Family names are shown as written, so no upper case. */}
       <BreadcrumbList className="normal-case">
         {items.map((item, i) => (

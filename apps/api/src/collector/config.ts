@@ -28,6 +28,8 @@ export function loadConfig() {
     regions,
     cookies: Object.fromEntries(regions.map((r) => [r, sessionCookie(r)])),
     rankIntervalMs: number('RANK_INTERVAL_MINUTES', 1, 1) * 60_000,
+    // Sieges end once a day at most, the ranking need not be read often.
+    guildIntervalMs: number('GUILD_INTERVAL_MINUTES', 60, 5) * 60_000,
     // Many instances may run against one game server, hence the floor.
     requestDelayMs: number('REQUEST_DELAY_MS', 5000, 1000),
     detailBatch: Math.floor(number('DETAIL_BATCH', 20, 1)),

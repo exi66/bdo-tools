@@ -126,9 +126,12 @@ export const Link = z.object({
   verified: z.boolean(),
 });
 
+/** What a user may do: the slugs of apps/api/src/auth/permissions.ts. */
+export const Permission = z.enum(['maps.create', 'links.manage', 'seasons.manage', 'roles.manage', 'shiel.say']);
+
 export const Me = z.object({
-  user: z.object({ name: z.string(), image: z.string().nullable() }),
-  admin: z.boolean(),
+  user: z.object({ id: z.string(), name: z.string(), image: z.string().nullable() }),
+  permissions: z.array(Permission),
   links: z.array(Link),
 });
 
@@ -147,3 +150,56 @@ export const AdminSeasons = z.object({
   regions: z.array(z.string()),
   types: z.array(z.string()),
 });
+
+/** Notifications of shiel-bot, from the sign-in service. */
+export const ShielSettings = z.object({
+  notifyCoupons: z.boolean(),
+  notifyQueue: z.boolean(),
+  items: z.array(z.object({ id: z.number(), lvl: z.number() })),
+});
+
+export const ShielCatalog = z.array(
+  z.object({ id: z.number(), lvl: z.number(), name: z.string(), icon: z.string(), grade: z.number() }),
+);
+
+/** What the bot saw last; null until it has looked. */
+export const ShielMarket = z.object({
+  coupons: z.object({ updatedAt: z.string(), data: z.array(z.string()) }).nullable(),
+  queue: z
+    .object({
+      updatedAt: z.string(),
+      data: z.array(
+        z.object({ key: z.string(), lvl: z.number(), name: z.string(), price: z.number(), time: z.number() }),
+      ),
+    })
+    .nullable(),
+});
+
+export const AdminRoles = z.object({
+  permissions: z.array(Permission),
+  roles: z.array(z.object({ slug: z.string(), name: z.string(), permissions: z.array(Permission) })),
+});
+
+export const AdminUsers = z.object({
+  users: z.array(
+    z.object({
+      userId: z.string(),
+      name: z.string(),
+      username: z.string().nullable(),
+      image: z.string().nullable(),
+      roles: z.array(z.string()),
+    }),
+  ),
+});
+
+/** A guild that holds nodes or castles; `territories` are the game's region keys of the castles. */
+export const GuildHolding = z.object({
+  region: z.string(),
+  name: z.string(),
+  master: z.string(),
+  members: z.number(),
+  nodes: z.number(),
+  territories: z.array(z.number()),
+  fetched_at: z.string(),
+});
+export type GuildHolding = z.infer<typeof GuildHolding>;

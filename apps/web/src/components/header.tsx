@@ -1,110 +1,106 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { BrandLogo } from '@/components/brand-logo';
 import { useTranslation } from 'react-i18next';
-import { Menu, Moon, Sun } from 'lucide-react';
-import { useTheme } from '@/components/theme-provider';
-import { LanguageMenu } from '@/components/language-menu';
+import { useTheme } from 'next-themes';
+import { Menu, Moon, Sun, XIcon } from 'lucide-react';
+import { Link } from '@/components/link';
+import { MainNav, SideNav } from '@/components/main-nav';
+import { LanguageMenu, RegionMenu } from '@/components/locale-menu';
 import { Hint } from '@/components/hint';
 import { UserMenu } from '@/components/user-menu';
-import { SolareIcon } from '@/components/solare-icon';
-import { Button, buttonVariants } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { isLanguage, LANGUAGE_KEY, type Language } from '@/lib/i18n';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { LANGUAGE_KEY, languagePath, stripLanguage, type Language } from '@/lib/i18n';
+import { inRegion, ladderPath, REGION_KEY, regionInPath, stripRegion } from '@/lib/region';
 
-const NAV = [
-  { href: '/', key: 'nav.leaderboard' },
-  { href: '/classes', key: 'nav.classes' },
-] as const;
-
-export function Header({ lng, authUrl }: { lng: Language; authUrl: string }) {
+function Logo({ className, onClick }: { className?: string; onClick?: () => void }) {
   const { t } = useTranslation();
-  const { setTheme } = useTheme();
-  const router = useRouter();
-  const pathname = usePathname();
-
-  const applyLanguage = useCallback(
-    (language: Language) => {
-      document.cookie = `${LANGUAGE_KEY}=${language}; path=/; max-age=31536000; samesite=lax`;
-      document.documentElement.lang = language;
-      router.refresh();
-    },
-    [router],
+  return (
+    <Link href="/" aria-label={t('app.title')} className={className} onClick={onClick}>
+      <BrandLogo className="h-6 w-auto transition-transform hover:-rotate-6" />
+    </Link>
   );
+}
 
-  // A choice made in another exi.moe project is in localStorage, which the server cannot read.
-  useEffect(() => {
-    const saved = localStorage.getItem(LANGUAGE_KEY);
-    if (isLanguage(saved) && saved !== lng) applyLanguage(saved);
-  }, [lng, applyLanguage]);
+/** On a phone the sections do not fit beside the rest, so they are in a panel at the side. */
+function SideMenu() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger render={<Button variant="ghost" size="icon" className="sm:hidden" aria-label={t('nav.menu')} />}>
+        <Menu />
+      </SheetTrigger>
+      <SheetContent side="left" className="gap-0" showCloseButton={false}>
+        {/* As high as the header of the site, the mark as the title and the cross in line with it. */}
+        <SheetHeader className="h-16 shrink-0 flex-row items-center justify-between border-b px-4 py-0">
+          <SheetTitle className="sr-only">{t('nav.menu')}</SheetTitle>
+          {/* The only way home on a phone, whose header has no room for the mark. */}
+          <Logo onClick={() => setOpen(false)} />
+          <SheetClose render={<Button variant="ghost" size="icon-sm" aria-label={t('close')} />}>
+            <XIcon />
+          </SheetClose>
+        </SheetHeader>
+        <SideNav onNavigate={() => setOpen(false)} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+type Props = { lng: Language; region: string; regions: string[] };
+
+export function Header({ lng, region, regions }: Props) {
+  const { t } = useTranslation();
+  const { resolvedTheme, setTheme } = useTheme();
+  // A link may name another region than the chosen one: the header says what is on the page.
+  const page = stripLanguage(usePathname());
+  const named = regionInPath(page);
+  const shown = regions.find((r) => r === named) ?? region;
+
+  const changeRegion = (next: string) => {
+    if (next === shown) return;
+    document.cookie = `${REGION_KEY}=${next}; path=/; max-age=31536000; samesite=lax`;
+    // A player or a match belongs to one region: in another there is only the ladder.
+    const single = /^\/solare\/(match|player)\//.test(stripRegion(page));
+    const target = single ? ladderPath(next) : inRegion(page, next);
+    window.location.assign(languagePath(lng, target) + (single ? '' : window.location.search));
+  };
+
+  const changeLanguage = (language: Language) => {
+    document.cookie = `${LANGUAGE_KEY}=${language}; path=/; max-age=31536000; samesite=lax`;
+    // The same key as the other exi.moe projects keep.
+    localStorage.setItem(LANGUAGE_KEY, language);
+    // A full load: the layout would be mounted anew anyway, and next-themes warns about its script then.
+    window.location.assign(languagePath(language, stripLanguage(window.location.pathname)) + window.location.search);
+  };
 
   return (
-    <header className="sticky top-0 z-40 flex items-center gap-2 border-b bg-card px-3 py-2 sm:gap-4">
-      {/* On a phone the sections do not fit beside the rest, so they go into a menu. */}
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon" className="sm:hidden" aria-label={t('nav.menu')} />}
-        >
-          <Menu />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48">
-          {NAV.map(({ href, key }) => (
-            <DropdownMenuItem
-              key={href}
-              render={<Link href={href} aria-current={pathname === href ? 'page' : undefined} />}
-              className="aria-[current=page]:bg-muted"
+    <header className="sticky top-0 z-40 h-16 w-full border-b bg-card">
+      <div className="mx-auto flex h-full w-[95vw] items-center justify-between gap-2 sm:container">
+        <div className="flex items-center gap-2 sm:gap-6">
+          <SideMenu />
+          <Logo className="max-sm:hidden" />
+          <MainNav />
+        </div>
+        <div className="flex items-center gap-1">
+          <RegionMenu region={shown} regions={regions} onChange={changeRegion} />
+          <LanguageMenu lng={lng} onChange={changeLanguage} />
+          <Hint label={t('theme.toggle')}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('theme.toggle')}
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
             >
-              {t(key)}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Link href="/" aria-label={t('app.title')}>
-        <SolareIcon aria-hidden className="size-7" />
-      </Link>
-      <nav className="flex gap-1 max-sm:hidden">
-        {NAV.map(({ href, key }) => {
-          const active = pathname === href;
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              className={buttonVariants({ variant: active ? 'secondary' : 'ghost', size: 'sm' })}
-            >
-              {/* The button spaces letters out, after the last one too, which pushes the word left. */}
-              <span className="-mr-[0.1em]">{t(key)}</span>
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="ml-auto flex items-center gap-1">
-        <LanguageMenu
-          lng={lng}
-          onChange={(language) => {
-            localStorage.setItem(LANGUAGE_KEY, language);
-            applyLanguage(language);
-          }}
-        />
-        <Hint label={t('theme.toggle')}>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('theme.toggle')}
-            onClick={() => setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark')}
-          >
-            <Sun className="hidden dark:block" />
-            <Moon className="dark:hidden" />
-          </Button>
-        </Hint>
-        <UserMenu authUrl={authUrl} />
+              <Sun className="hidden dark:block" />
+              <Moon className="dark:hidden" />
+            </Button>
+          </Hint>
+          <UserMenu />
+        </div>
       </div>
     </header>
   );

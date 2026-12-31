@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Self-hosted statistics aggregator for Black Desert Arena of Solare",
+  "description": "API, collectors and Discord bot of bdo-tools",
   "engines": {
     "node": ">=24"
   },
@@ -12,22 +12,28 @@
     "typecheck": "tsc --noEmit",
     "parse": "node src/parser/cli.ts",
     "migrate": "node src/db/migrate.ts",
-    "collect": "node src/collector/main.ts",
+    "collect:solare": "node src/collector/main.ts",
+    "collect:sieges": "node src/sieges/collector.ts",
+    "collect:shiel": "node src/shiel/collector.ts",
     "auth": "node src/auth/main.ts",
     "reparse": "node src/collector/reparse.ts",
-    "lint": "cd ../.. && oxlint -c apps/api/.oxlintrc.json apps/api docker",
-    "format": "prettier --write . ../../docker",
-    "format:check": "prettier --check . ../../docker"
+    "bot": "node src/shiel/bot/main.ts",
+    "lint": "cd ../.. && oxlint -c apps/api/.oxlintrc.json apps/api",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@hono/node-server": "^2.2.0",
     "better-auth": "^1.7.32",
+    "discord.js": "^14.29.0",
     "hono": "^5.0.7",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
     "oxlint": "^1.100.0",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2"

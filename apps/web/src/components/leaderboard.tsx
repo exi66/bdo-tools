@@ -1,8 +1,9 @@
 'use client';
 
+import { playerPath } from '@/lib/region';
 import { ClassName, ClassPortrait } from '@/components/class-name';
 import { ChevronDownIcon } from 'lucide-react';
-import Link from 'next/link';
+import { Link } from '@/components/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { loadLeaderboard } from '@/app/actions';
@@ -10,25 +11,23 @@ import { Missing } from '@/components/missing';
 import { RecentMarks } from '@/components/recent-marks';
 import { Button } from '@/components/ui/button';
 import type { LeaderboardFilter, LeaderboardRow } from '@/lib/api';
-import { percent } from '@/lib/format';
+import { Rate } from '@/components/rate';
+import { winRate } from '@/lib/format';
 import { DimZero } from '@/components/dim-zero';
-import { isLanguage } from '@/lib/i18n';
+import { useLanguage } from '@/components/use-language';
 import { toastError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 // A phone shows the place, the player with the class and the rating; the rest is on the player's page.
 const COLUMNS =
-  'grid grid-cols-[3rem_minmax(0,1fr)_4.5rem] items-center gap-x-2 px-3 text-right sm:grid-cols-[3.5rem_minmax(22rem,1fr)_5rem_3.5rem_3.5rem_3.5rem_7.5rem_4.5rem_2rem]';
+  'grid grid-cols-[3rem_minmax(0,1fr)_4.5rem] items-center gap-x-2 px-3 text-right sm:grid-cols-[3.5rem_minmax(14rem,1fr)_5rem_3.5rem_3.5rem_3.5rem_7.5rem_4.5rem_2rem]';
 
 /** As many classes as the game shows when a row is opened. */
 const MAIN_CLASSES = 3;
 
-const rate = (value: number | null) => (value === null ? <Missing /> : <DimZero value={percent(value)} />);
-const winRate = (wins: number, total: number) => rate(total ? (100 * wins) / total : null);
-
 function Row({ row, classIds }: { row: LeaderboardRow; classIds: number[] }) {
-  const { t, i18n } = useTranslation();
-  const lng = isLanguage(i18n.language) ? i18n.language : 'ru';
+  const { t } = useTranslation();
+  const lng = useLanguage();
   const [open, setOpen] = useState(false);
   const podium = row.place <= 3;
   const name = (c: { class_id: number; skill_branch: number }) => (
@@ -56,13 +55,15 @@ function Row({ row, classIds }: { row: LeaderboardRow; classIds: number[] }) {
             />
           )}
           <span>
-            <Link href={`/player/${row.region}/${row.user_no}`} className="font-medium hover:underline">
+            <Link href={playerPath(row.region, row.user_no)} className="font-medium hover:underline">
               {row.nickname}
             </Link>
             {main && <span className="block text-xs text-muted-foreground sm:whitespace-nowrap">{name(main)}</span>}
           </span>
         </span>
-        <span className="max-sm:hidden">{rate(row.win_rate)}</span>
+        <span className="max-sm:hidden">
+          <Rate value={row.win_rate} />
+        </span>
         <span className="max-sm:hidden">
           <DimZero value={row.wins} />
         </span>
@@ -108,7 +109,9 @@ function Row({ row, classIds }: { row: LeaderboardRow; classIds: number[] }) {
                 {name(c)}
               </span>
             </span>
-            <span>{winRate(c.wins, c.wins + c.draws + c.losses)}</span>
+            <span>
+              <Rate value={winRate(c.wins, c.wins + c.draws + c.losses)} />
+            </span>
             <span>
               <DimZero value={c.wins} />
             </span>
@@ -171,9 +174,14 @@ export function Leaderboard({ filter, initial, total }: Props) {
   }, [more, done, failed]);
 
   return (
-    <div className="overflow-x-auto border bg-card text-card-foreground">
-      <div className="sm:min-w-242">
-        <div className={cn(COLUMNS, 'border-b py-2 text-xs text-muted-foreground')}>
+    <div className="border bg-card text-card-foreground sm:max-lg:overflow-x-auto">
+      <div className="sm:max-lg:min-w-242">
+        <div
+          className={cn(
+            COLUMNS,
+            'sticky top-30 z-10 border-b bg-card py-2 text-xs text-muted-foreground max-sm:top-54 sm:max-lg:static',
+          )}
+        >
           <span className="text-center">{t('stats.place')}</span>
           <span className="text-left">{t('common.player')}</span>
           <span className="max-sm:hidden">{t('stats.winRate')}</span>

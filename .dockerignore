@@ -6,4 +6,4 @@
 .local
 .playwright-mcp
 data
-**/data
+apps/api/data

@@ -1,4 +1,5 @@
 export * from './classes';
+export * from './guilds';
 export * from './leaderboard';
 export * from './match';
 export * from './player';

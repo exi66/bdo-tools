@@ -1,8 +1,10 @@
 'use client';
 
+import { SearchIcon, XIcon } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
-import { Input } from '@/components/ui/input';
+import { useTranslation } from 'react-i18next';
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 
 const SubmitContext = createContext<() => void>(() => {});
 
@@ -46,7 +48,13 @@ export function FilterForm({ children }: { children: ReactNode }) {
 
   return (
     <SubmitContext value={submit}>
-      <form ref={form} onSubmit={open} className="flex flex-wrap items-end gap-4">
+      {/* It stays under the site header, and the head of the table right under it, so its height is fixed: on a
+          phone a row per field, wider one row. */}
+      <form
+        ref={form}
+        onSubmit={open}
+        className="sticky top-16 z-20 -my-2 no-scrollbar flex flex-col gap-2 bg-background py-2 sm:h-14 sm:flex-row sm:items-center sm:overflow-x-auto sm:py-0 sm:*:shrink-0"
+      >
         {children}
       </form>
     </SubmitContext>
@@ -57,22 +65,50 @@ export function FilterForm({ children }: { children: ReactNode }) {
 export function FilterInput({ name, value, placeholder }: { name: string; value: string; placeholder: string }) {
   const submit = useFilterSubmit();
   const [initial] = useState(value);
+  const [filled, setFilled] = useState(value !== '');
+  const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
 
   // Follows the address, but never overwrites what is being typed.
   useEffect(() => {
-    if (input.current && input.current !== document.activeElement) input.current.value = value;
+    if (!input.current || input.current === document.activeElement) return;
+    input.current.value = value;
+    setFilled(value !== '');
   }, [value]);
 
   return (
-    <Input
-      ref={input}
-      name={name}
-      defaultValue={initial}
-      placeholder={placeholder}
-      aria-label={placeholder}
-      className="w-56"
-      onChange={submit}
-    />
+    <InputGroup className="border-border has-focus-visible:border-ring sm:w-64">
+      <InputGroupAddon className="pl-3">
+        <SearchIcon />
+      </InputGroupAddon>
+      <InputGroupInput
+        ref={input}
+        name={name}
+        defaultValue={initial}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        onChange={(event) => {
+          setFilled(event.target.value !== '');
+          submit();
+        }}
+      />
+      {filled && (
+        <InputGroupAddon align="inline-end" className="pr-2">
+          <InputGroupButton
+            size="icon-xs"
+            aria-label={t('common.clear')}
+            onClick={() => {
+              if (!input.current) return;
+              input.current.value = '';
+              setFilled(false);
+              submit();
+              input.current.focus();
+            }}
+          >
+            <XIcon />
+          </InputGroupButton>
+        </InputGroupAddon>
+      )}
+    </InputGroup>
   );
 }

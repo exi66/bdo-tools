@@ -1,0 +1,137 @@
+# Production: the images GitHub built, one container for each service, and the database apart. This text goes
+# into a Compose service of Dokploy; the variables are its environment (see .env.example).
+#
+# COMPOSE_PROFILES says which of the optional services run: solare, sieges, shiel, bot.
+
+x-api: &api
+  image: ghcr.io/exi66/bdo-tools-api:${IMAGE_TAG:-latest}
+  pull_policy: always
+  restart: unless-stopped
+  networks: [default, dokploy-network]
+
+x-migrated: &migrated
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+x-database: &database
+  DATABASE_URL: postgres://${DB_USER:-solare}:${DB_PASSWORD:-${POSTGRES_PASSWORD:?set DB_PASSWORD}}@${DB_ADDRESS:-postgres:5432/solare}
+
+x-collector: &collector
+  REGIONS: ${REGIONS:-RU,EU}
+  RANK_INTERVAL_MINUTES: ${RANK_INTERVAL_MINUTES:-1}
+  GUILD_INTERVAL_MINUTES: ${GUILD_INTERVAL_MINUTES:-60}
+  REQUEST_DELAY_MS: ${REQUEST_DELAY_MS:-5000}
+
+services:
+  # Brings the database up to date and exits; everything that uses it starts after.
+  migrate:
+    <<: *api
+    restart: on-failure
+    command: ["node", "src/db/migrate.ts"]
+    environment:
+      <<: *database
+      AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD:?set AUTHENTICATOR_PASSWORD}
+
+  # The read-only statistics API. It logs in as the role that may only read what the API shows.
+  postgrest:
+    image: postgrest/postgrest:v12.0.2
+    restart: unless-stopped
+    # dokploy-network is shared with other projects, so services call each other by names nobody else has.
+    networks:
+      default:
+        aliases: [bdo-postgrest]
+      dokploy-network: {}
+    <<: *migrated
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD}@${DB_ADDRESS:-postgres:5432/solare}
+      PGRST_DB_SCHEMAS: api
+      PGRST_DB_ANON_ROLE: web_anon
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_SERVER_PORT: "3000"
+
+  # Sign-in, the admin page, siege maps and the bot's settings.
+  auth:
+    <<: [*api, *migrated]
+    networks:
+      default:
+        aliases: [bdo-auth]
+      dokploy-network: {}
+    command: ["node", "src/auth/main.ts"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3001/health"]
+    environment:
+      <<: *database
+      AUTH_PORT: "3001"
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3001}
+      FRONT_URL: ${FRONT_URL:-http://localhost:5173}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
+
+  web:
+    image: ghcr.io/exi66/bdo-tools-web:${IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    networks: [default, dokploy-network]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:5173/favicon.ico"]
+    environment:
+      SITE_URL: ${FRONT_URL:-http://localhost:5173}
+      API_URL: ${API_URL:-http://localhost:3000}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3001}
+      API_INTERNAL_URL: http://bdo-postgrest:3000
+      AUTH_INTERNAL_URL: http://bdo-auth:3001
+      REGIONS: ${REGIONS:-RU,EU}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+
+  collector-solare:
+    <<: [*api, *migrated]
+    profiles: [solare]
+    command: ["node", "src/collector/main.ts"]
+    environment:
+      <<: [*database, *collector]
+      DETAIL_BATCH: ${DETAIL_BATCH:-20}
+      MATCH_LIMIT: ${MATCH_LIMIT:-0}
+      KEEP_REPLAYS: ${KEEP_REPLAYS:-false}
+      REPLAY_DIR: /data/replays
+    volumes:
+      - replays:/data
+
+  collector-sieges:
+    <<: [*api, *migrated]
+    profiles: [sieges]
+    command: ["node", "src/sieges/collector.ts"]
+    environment:
+      <<: [*database, *collector]
+
+  collector-shiel:
+    <<: [*api, *migrated]
+    profiles: [shiel]
+    command: ["node", "src/shiel/collector.ts"]
+    environment:
+      <<: *database
+      MARKET_URL: ${MARKET_URL:-https://trade.ru.playblackdesert.com/}
+      MARKET_COOKIE: ${MARKET_COOKIE:-}
+      COUPONS_URL: ${COUPONS_URL:-https://orbit-games.com/black-desert/gajdy-black-desert/vse-kupony-bdo/}
+
+  # One only: two bots with one token would send every notification twice.
+  bot:
+    <<: [*api, *migrated]
+    profiles: [bot]
+    command: ["node", "src/shiel/bot/main.ts"]
+    environment:
+      <<: *database
+      DISCORD_TOKEN: ${DISCORD_TOKEN:-}
+      ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
+      FRONT_URL: ${FRONT_URL:-http://localhost:5173}
+      COUPONS_URL: ${COUPONS_URL:-https://orbit-games.com/black-desert/gajdy-black-desert/vse-kupony-bdo/}
+
+networks:
+  dokploy-network:
+    external: true
+
+volumes:
+  replays:

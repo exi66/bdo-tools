@@ -18,6 +18,20 @@ export interface RankRow {
   _recordList: string | null;
 }
 
+export interface GuildRow {
+  /** Too large for a number, the game sends it as a string. */
+  C_guildNo: string;
+  C_guildName: string;
+  C_masterUserNickname: string;
+  C_memberCount: number;
+  C_spotSiegeCount: number;
+  C_regionKey1: number;
+  C_regionKey2: number;
+  C_regionKey3: number;
+}
+
+const GUILD_PAGE = 255;
+
 export interface Member {
   _userNickname: string;
   _classType: number;
@@ -68,10 +82,16 @@ export class GameApi {
     this.delayMs = delayMs;
   }
 
-  private async post<T>(region: string, method: string, body: Record<string, string>, cookie?: string): Promise<T> {
+  private async post<T>(
+    region: string,
+    method: string,
+    body: Record<string, string>,
+    cookie?: string,
+    section = 'Solare/Replay',
+  ): Promise<T> {
     await sleep(Math.max(0, this.nextAt - Date.now()));
     this.nextAt = Date.now() + this.delayMs;
-    const response = await fetch(`https://${HOSTS[region]}/Solare/Replay/${method}`, {
+    const response = await fetch(`https://${HOSTS[region]}/${section}/${method}`, {
       method: 'POST',
       headers: { 'User-Agent': 'BlackDesert', ...(cookie && { Cookie: cookie }) },
       body: new URLSearchParams(body),
@@ -89,6 +109,25 @@ export class GameApi {
     if (!Array.isArray(json._rankList) || !json._rankList.length) throw new Error(`${region}: empty rank list`);
     return json._rankList;
   }
+  /** Every page of the guild ranking. */
+  async guildRankList(region: string): Promise<GuildRow[]> {
+    const guilds: GuildRow[] = [];
+    for (let page = 1; ; page++) {
+      const json = await this.post<{ _guildRankList: GuildRow[]; _totalCount: number }>(
+        region,
+        'GetGuildRankList',
+        { rankingType: '1', page: String(page), pageLength: String(GUILD_PAGE) },
+        undefined,
+        'GuildRank/Index',
+      );
+      // An empty answer must not wipe what is known.
+      if (!Array.isArray(json._guildRankList) || !json._guildRankList.length)
+        throw new Error(`${region}: empty guild ranking`);
+      guilds.push(...json._guildRankList);
+      if (page * GUILD_PAGE >= json._totalCount) return guilds;
+    }
+  }
+
   async recordDetail(region: string, userNo: string, recordNos: string[], cookie: string): Promise<MatchRecord[]> {
     const json = await this.post<{ _recordList: MatchRecord[] }>(
       region,

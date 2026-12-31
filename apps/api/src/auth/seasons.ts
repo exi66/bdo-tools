@@ -2,6 +2,7 @@
 // by the views from its date, so a change here shows at once.
 import { Hono } from 'hono';
 import type pg from 'pg';
+import { bodyOf } from '../http.ts';
 
 const LIST = `
   select s.id, r.code as region, s.name, s.type, lower(s.period) as "startsAt", upper(s.period) as "endsAt"
@@ -10,8 +11,8 @@ const LIST = `
   order by lower(s.period) desc, r.code`;
 
 /** The values of a season as the queries take them, or null when the body is not one. */
-function read(body: unknown): string[] | null {
-  const { region, name, type, startsAt, endsAt } = (body ?? {}) as Record<string, unknown>;
+function read(body: Record<string, unknown>): string[] | null {
+  const { region, name, type, startsAt, endsAt } = body;
   const values = [region, typeof name === 'string' ? name.trim() : name, type, startsAt, endsAt];
   if (!values.every((value): value is string => typeof value === 'string' && value.length > 0 && value.length <= 100))
     return null;
@@ -35,7 +36,7 @@ export function seasonRoutes(pool: pg.Pool) {
   });
 
   /** Saves the season of the body: a new one, or the one with this id. */
-  const save = async (body: unknown, id?: string) => {
+  const save = async (body: Record<string, unknown>, id?: string) => {
     const values = read(body);
     if (!values) return { status: 400 as const, error: 'region, name, type and a period are required' };
     // Region and type are looked up, so that unknown ones save nothing.
@@ -61,17 +62,16 @@ export function seasonRoutes(pool: pg.Pool) {
   };
 
   const isId = (id: string) => /^[1-9]\d{0,8}$/.test(id);
-  const body = (request: Request): Promise<unknown> => request.json().catch(() => null);
 
   routes.post('/', async (c) => {
-    const failure = await save(await body(c.req.raw));
+    const failure = await save(await bodyOf(c.req.raw));
     return failure ? c.json({ error: failure.error }, failure.status) : c.body(null, 201);
   });
 
   routes.put('/:id', async (c) => {
     const id = c.req.param('id');
     if (!isId(id)) return c.json({ error: 'no such season' }, 404);
-    const failure = await save(await body(c.req.raw), id);
+    const failure = await save(await bodyOf(c.req.raw), id);
     return failure ? c.json({ error: failure.error }, failure.status) : c.body(null, 204);
   });
 

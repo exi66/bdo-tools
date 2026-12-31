@@ -1,8 +1,13 @@
-# bdo-solare
+# bdo-tools
 
-Self-hosted statistics aggregator for Black Desert's Arena of Solare. It reads the game's rank list,
-fetches match details, downloads replays, parses them into Postgres and serves them read-only through
-PostgREST, with a website on top. Not affiliated with Pearl Abyss. It relies on an internal API that may change or disappear.
+Self-hosted tools for Black Desert Online, one site over one database:
+
+- **Arena of Solare** — statistics: the collector reads the game's rank list, fetches match details, downloads
+  replays, parses them into Postgres and serves them read-only through PostgREST;
+- **Sieges** — who holds nodes and castles, and a siege map with shared drawings;
+- **Shiel** — a Discord bot that reports rare auction registrations and new coupons.
+
+Not affiliated with Pearl Abyss. It relies on internal APIs that may change or disappear.
 
 The game API and the replay format are described in [docs/SPEC.md](docs/SPEC.md) (Russian), with a
 standalone Python parser in [docs/solare_ref.py](docs/solare_ref.py).
@@ -79,34 +84,50 @@ and the list of claims for admins. Russian and English. Class and stance names l
 
 ## Deploy
 
-The database runs on its own, apart from this repository. GitHub builds one image with everything else, and
-[Dokploy](https://dokploy.com) pulls it. A `v*` tag runs the checks, pushes `ghcr.io/<owner>/<repo>` and asks
-Dokploy to deploy ([release.yml](.github/workflows/release.yml)).
+The database runs on its own, apart from this repository. GitHub builds two images, `web` (the site) and `api`
+(everything else), and [Dokploy](https://dokploy.com) runs them as a Compose service with a container for each
+service ([deploy/compose.yml](deploy/compose.yml)). A `v*` tag runs the checks, pushes
+`ghcr.io/<owner>/<repo>-web` and `-api` and asks Dokploy to deploy
+([release.yml](.github/workflows/release.yml)).
+
+| Service            | What it is                                                          |
+| ------------------ | ------------------------------------------------------------------- |
+| `web`              | the site, port 5173                                                 |
+| `postgrest`        | the read-only statistics API, port 3000                             |
+| `auth`             | sign-in, admin page, siege maps, the bot's settings, port 3001      |
+| `migrate`          | brings the database up to date and exits; the others start after it |
+| `collector-solare` | the Arena's collector, profile `solare`                             |
+| `collector-sieges` | holders of nodes and castles, profile `sieges`                      |
+| `collector-shiel`  | the auction queue and the coupons, profile `shiel`                  |
+| `bot`              | the Discord bot, profile `bot`                                      |
 
 Once:
 
 1. In Dokploy, create a Postgres service (`postgres:18`). Give it its own instance: the migrations create
    cluster-wide roles. Set up its backups.
-2. Create an Application with the Docker provider and image `ghcr.io/<owner>/<repo>:latest`. Make the package
-   public on GitHub, or give Dokploy credentials for the registry.
+2. Create a Compose service with the raw provider and paste [deploy/compose.yml](deploy/compose.yml) into it
+   (again whenever that file changes). Make the two packages public on GitHub, or give Dokploy credentials for
+   the registry.
 3. Set its environment:
 
-   | Variable                                     | Value                                              |
-   | -------------------------------------------- | -------------------------------------------------- |
-   | `DATABASE_URL`                               | internal connection URL of the Postgres service    |
-   | `AUTHENTICATOR_PASSWORD`                     | a new password for the role PostgREST logs in with |
-   | `BETTER_AUTH_SECRET`                         | 32 random characters or more                       |
-   | `API_URL`, `AUTH_URL`                        | `https://<api domain>`                             |
-   | `FRONT_URL`                                  | `https://<site domain>`                            |
-   | `COOKIE_DOMAIN`                              | the parent domain of both                          |
-   | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | the Discord application                            |
-   | `ADMIN_DISCORD_IDS`                          | who confirms player links                          |
+   | Variable                                     | Value                                                  |
+   | -------------------------------------------- | ------------------------------------------------------ |
+   | `COMPOSE_PROFILES`                           | `solare,sieges,shiel,bot`                              |
+   | `DB_ADDRESS`                                 | `<internal host of the Postgres service>:5432/<name>`  |
+   | `DB_USER`, `DB_PASSWORD`                     | its user and password (letters and digits)             |
+   | `AUTHENTICATOR_PASSWORD`                     | a new password for the role PostgREST logs in with     |
+   | `BETTER_AUTH_SECRET`                         | 32 random characters or more                           |
+   | `API_URL`, `AUTH_URL`                        | `https://<api domain>`                                 |
+   | `FRONT_URL`                                  | `https://<site domain>`                                |
+   | `COOKIE_DOMAIN`                              | the parent domain of both                              |
+   | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | the Discord application                                |
+   | `ADMIN_DISCORD_IDS`                          | who has every permission                               |
+   | `DISCORD_TOKEN`                              | the bot's token                                        |
 
-4. Add the domains: the site one to port 5173; the API one twice, path `/` to port 3000 and path `/api` to
-   port 3001 (do not strip the path). Keep both under one parent domain and set it as `COOKIE_DOMAIN`, or
-   `/admin` is not found for anyone.
-5. To keep replays, mount a volume at `/data`.
-6. In the GitHub repository, add the secrets `DOKPLOY_URL`, `DOKPLOY_API_KEY` and `DOKPLOY_APP_ID`.
+4. Add the domains: the site one to `web`, port 5173; the API one twice, path `/` to `postgrest`, port 3000,
+   and path `/api` to `auth`, port 3001 (do not strip the path). Keep both under one parent domain and set it
+   as `COOKIE_DOMAIN`, or `/admin` is not found for anyone.
+5. In the GitHub repository, add the secrets `DOKPLOY_URL`, `DOKPLOY_API_KEY` and `DOKPLOY_COMPOSE_ID`.
 
 The statistics API is public and read-only.
 
@@ -121,7 +142,7 @@ locale to `LOCALES`.
 
 ## Settings
 
-In `.env` locally, in the application's environment in Dokploy.
+In `.env` locally, in the environment of the Compose service in Dokploy.
 
 | Variable                | Default             | Meaning                                                                            |
 | ----------------------- | ------------------- | ---------------------------------------------------------------------------------- |
@@ -131,7 +152,7 @@ In `.env` locally, in the application's environment in Dokploy.
 | `DETAIL_BATCH`          | `20`                | most matches in one details request                                                |
 | `MATCH_LIMIT`           | `0`                 | queue only the newest N matches of a rank list; `0` queues all, see below          |
 | `KEEP_REPLAYS`          | `false`             | keep `.repz` files (3-6 MB each) to parse them again                               |
-| `COLLECTOR`             | `true`              | `false` runs the site and the API without collecting                               |
+| `COMPOSE_PROFILES`      |                     | which of `solare`, `sieges`, `shiel` (collectors) and `bot` run                    |
 | `API_BIND`, `API_PORT`  | `127.0.0.1`, `3000` | where the API listens; `0.0.0.0` exposes it                                        |
 
 The first start queues about 2000 matches per region, at 3-6 MB each. With `MATCH_LIMIT=500` it
@@ -140,8 +161,8 @@ takes a quarter of that. The CDN deletes old replays, so what is skipped may be 
 Each region is collected independently and every table is keyed by region.
 
 With `KEEP_REPLAYS=true` files are written to `<region>/<record number>.repz` in the Docker volume
-`solare_replays` (`/data/replays` inside `app`), or to `apps/api/data/replays` without Docker. Copy them
-out with `docker compose cp app:/data/replays ./replays`.
+`replays` (`/data/replays` inside `collector-solare`), or to `apps/api/data/replays` without Docker. Copy them
+out with `docker compose cp collector-solare:/data/replays ./replays`.
 
 ## Failures and bot protection
 
@@ -204,7 +225,7 @@ Node 24 or newer, pnpm and Docker. The API runs without a build step.
 | -------------------- | ----------------------------------------------------------------- |
 | [apps/api](apps/api) | collector, replay parser, migrations, sign-in service; plain Node |
 | [apps/web](apps/web) | the site: Next.js                                                 |
-| [docker](docker)     | what the image runs                                               |
+| [deploy](deploy)     | what runs in production, and what a local run adds                |
 | [docs](docs)         | game API and replay format                                        |
 
 To work on the site, run the rest in Docker without collecting, and the dev server beside it. `WEB_PORT`
@@ -212,7 +233,7 @@ moves the container's own copy of the site out of the way:
 
 ```sh
 pnpm install
-COLLECTOR=false WEB_PORT=8080 docker compose up -d --build
+COMPOSE_PROFILES= WEB_PORT=8080 docker compose up -d --build
 pnpm dev:web        # http://localhost:5173
 ```
 
@@ -226,7 +247,7 @@ node apps/api/src/parser/cli.ts match.repz
 After a parser change, re-read the saved replays:
 
 ```sh
-docker compose exec app node src/collector/reparse.ts
+docker compose exec collector-solare node src/collector/reparse.ts
 ```
 
 ## License

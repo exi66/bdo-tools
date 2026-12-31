@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { fraction, percent, whole } from '@/lib/format';
 import { classLabel, stanceKey } from '@/lib/game';
 import { MESSAGES } from '@/lib/i18n';
+import siegesEn from '@/sieges/messages/en.json';
+import siegesRu from '@/sieges/messages/ru.json';
 
 const keys = (o: object, prefix = ''): string[] =>
   Object.entries(o).flatMap(([k, v]) =>
@@ -11,6 +13,13 @@ const keys = (o: object, prefix = ''): string[] =>
 describe('messages', () => {
   it('every language has the keys of ru.json', () => {
     expect(keys(MESSAGES.en).sort()).toEqual(keys(MESSAGES.ru).sort());
+  });
+
+  // Languages have different plural forms (ru: one/few/many/other, en: one/other).
+  it('the map has the same keys in both languages', () => {
+    const base = (o: object) =>
+      [...new Set(keys(o).map((k) => k.replace(/_(zero|one|two|few|many|other)$/, '')))].sort();
+    expect(base(siegesEn)).toEqual(base(siegesRu));
   });
 });
 

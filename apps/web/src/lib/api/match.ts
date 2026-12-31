@@ -1,6 +1,8 @@
 import { eq, request } from './request';
 import { Kill, Match, MatchMember, Round } from './schemas';
 
+export type MatchData = NonNullable<Awaited<ReturnType<typeof getMatch>>>;
+
 export async function getMatch(matchId: string) {
   const id = { match_id: eq(matchId) };
   const [matches, players, rounds, kills] = await Promise.all([

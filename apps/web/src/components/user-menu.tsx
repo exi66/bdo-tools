@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { Link } from '@/components/link';
 import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '@/components/user-avatar';
 import { Button } from '@/components/ui/button';
@@ -11,28 +11,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { call, signIn, useSession } from '@/lib/auth';
-import { toastError } from '@/lib/toast';
+import { SignInButton, useSession } from '@/components/session';
+import { call } from '@/lib/auth';
+import { hasAdminPage } from '@/lib/permissions';
 
 /** The right end of the header: sign-in, or the signed-in user's menu. */
-export function UserMenu({ authUrl }: { authUrl: string }) {
+export function UserMenu() {
   const { t } = useTranslation();
-  const { session } = useSession(authUrl);
+  const { authUrl, session } = useSession();
 
   // Nothing until it is known who is looking, so that "sign in" does not flash past a signed-in user.
   if (session.state === 'loading') return <span className="size-10" />;
-  if (session.state !== 'user') {
-    const enter = async () => {
-      if (!(await signIn(authUrl))) toastError(t('account.unavailable'));
-    };
-    return (
-      <Button size="sm" onClick={enter}>
-        {t('account.enter')}
-      </Button>
-    );
-  }
+  if (session.state !== 'user') return <SignInButton size="sm" label={t('account.enter')} />;
 
-  const { user, admin } = session.me;
+  const { user, permissions } = session.me;
   const signOut = async () => {
     await call(authUrl, '/api/auth/sign-out', 'POST', {});
     // Every part of the page that knows the user starts over.
@@ -45,9 +37,10 @@ export function UserMenu({ authUrl }: { authUrl: string }) {
         <UserAvatar name={user.name} image={user.image} size="sm" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        <DropdownMenuItem render={<Link href="/account" />}>{t('account.profile')}</DropdownMenuItem>
-        {admin && <DropdownMenuItem render={<Link href="/admin" />}>{t('nav.admin')}</DropdownMenuItem>}
-        <DropdownMenuSeparator />
+        {hasAdminPage(permissions) && (
+          <DropdownMenuItem render={<Link href="/admin" />}>{t('nav.admin')}</DropdownMenuItem>
+        )}
+        {hasAdminPage(permissions) && <DropdownMenuSeparator />}
         <DropdownMenuItem onClick={signOut}>{t('account.signOut')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

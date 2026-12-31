@@ -19,6 +19,7 @@ const VIEWS = {
   players: schemas.PlayerTotals,
   class_stats: schemas.ClassStats,
   seasons: schemas.Season,
+  guild_holdings: schemas.GuildHolding,
 };
 
 test('matches go from the rank list to the API views', { skip: !url && 'no database' }, async () => {
@@ -129,6 +130,29 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
       [REGION],
     );
     assert.deepEqual(finished, { place: 1, current: false, classes: 1 });
+
+    const guild = {
+      C_guildNo: '10000000000019641',
+      C_guildName: 'Holders',
+      C_masterUserNickname: 'Ann',
+      C_memberCount: 40,
+      C_spotSiegeCount: 1,
+      C_regionKey1: 229,
+      C_regionKey2: 0,
+      C_regionKey3: 0,
+    };
+    const idle = {
+      ...guild,
+      C_guildNo: '10000000000019642',
+      C_guildName: 'Idle',
+      C_spotSiegeCount: 0,
+      C_regionKey1: 0,
+    };
+    assert.equal(await store.saveGuilds(REGION, [guild, guild, idle]), 1);
+    assert.deepEqual(
+      await rows('select name, nodes, territories from api.guild_holdings where region = $1', [REGION]),
+      [{ name: 'Holders', nodes: 1, territories: [229] }],
+    );
 
     // Every view answers in the shape the site reads. As JSON, which is what PostgREST sends.
     for (const [view, schema] of Object.entries(VIEWS)) {

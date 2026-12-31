@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { Link } from '@/components/link';
 import { useTranslation } from 'react-i18next';
 import { Hint } from '@/components/hint';
 import { Missing } from '@/components/missing';
@@ -22,7 +22,7 @@ export function RecentMarks({ recent, userNo }: { recent: Recent; userNo: number
         const label = t(m.won === null ? 'stats.draw' : m.won ? 'stats.win' : 'stats.loss');
         return (
           <Hint key={m.match_id} label={label}>
-            <Link href={`/match/${m.match_id}?player=${userNo}`} aria-label={label} className="hover:opacity-70">
+            <Link href={`/solare/match/${m.match_id}?player=${userNo}`} aria-label={label} className="hover:opacity-70">
               <ResultMark won={m.won} />
             </Link>
           </Hint>

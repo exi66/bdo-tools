@@ -1,6 +1,7 @@
-# bdo-solare — notes for the agent
+# bdo — notes for the agent
 
-Statistics aggregator and site for Black Desert's Arena of Solare. pnpm workspace, public repository.
+Tools for Black Desert on one site: statistics of the Arena of Solare, the siege map and shiel-bot. pnpm workspace,
+public repository.
 `README.md` is for people who run it; `docs/SPEC.md` (Russian, sometimes edited by hand) describes the game
 API and the replay format. UI text is Russian and English; code, comments and README are English.
 
@@ -8,8 +9,14 @@ API and the replay format. UI text is Russian and English; code, comments and RE
 
 - `apps/api` — plain Node 24, TypeScript run as is (erasable syntax only, `.ts` in imports). `src/collector`
   (SQL in `store/`, one module per step), `src/parser`, `src/auth` (Better Auth on Hono), `db/migrations`.
+- `apps/api/src/shiel` — shiel-bot: its notifications API, and the Discord bot (`bot/main.ts`, a process of its
+  own). Tables are in schema `shiel`. It does not import the Arena's collector, and the collector does not import it.
 - `apps/web` — Next.js (app router), React, Tailwind 4, shadcn `base-sera` on Base UI. Its AGENTS.md applies.
-- `Dockerfile` + `docker/start.ts` — one image with everything but Postgres.
+- `Dockerfile` — two images, `web` and `api`. `deploy/compose.yml` runs them in production, a container for each
+  service, and is pasted into Dokploy; `docker-compose.yml` is that plus `deploy/local.yml`.
+
+Each service has its own collector process (`src/collector` the Arena's, `src/sieges/collector.ts`,
+`src/shiel/collector.ts`); `COMPOSE_PROFILES` says which of them and the bot run. The bot reads what shiel's collector published.
 
 ## Commands
 
@@ -19,6 +26,12 @@ pnpm dev:web | build | test | typecheck | lint | format | format:check | docker:
 
 Check every change with `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build` (what CI
 runs). `pnpm test` needs Docker.
+
+## Access
+
+Permissions are slugs listed in `apps/api/src/auth/permissions.ts` (and as `Permission` in the site's
+`schemas.ts`); roles group them and are given to users on the admin page. `ADMIN_DISCORD_IDS` and the role `admin`
+have every permission. A new part of `/api/admin` must be listed in `ADMIN_AREAS`, or it is closed to everybody.
 
 ## Database
 
@@ -38,17 +51,44 @@ runs). `pnpm test` needs Docker.
 - Class art is the game's (`public/classes`, `public/portraits`). `components/class-icons.ts` is generated from
   the SVG files by `pnpm --filter web icons`; use it through `components/class-name.tsx`.
 - Every user-facing string goes through `t()`; `ru.json` and `en.json` have the same keys.
+- The language is the first segment of the address (`app/[lang]`, `src/proxy.ts`). Link within the site with
+  `components/link.tsx`, not `next/link`, so the language is kept.
+- Layout and web stack follow [exi66/website](https://github.com/exi66/website); the theme is `next-themes`.
+- A hint on hover is `components/hint.tsx` (`Tip` in the siege map), never the `title` attribute.
 - Errors are toasts (`lib/toast.ts`, `lib/attempt.ts`), not text in the page; a page that could not be made at
   all is `app/error.tsx`, which looks like the 404.
 - Tables: `components/panel.tsx`; numbers are right-aligned, fractions have one decimal, zeros are dimmed
   (`DimZero`), a missing value is `Missing`.
 
+- Who is signed in comes from `components/session.tsx` (`useSession`), asked once for the page. Do not call
+  `/api/me` from a component; client data loads through `components/use-load.ts` and `getJson` of `lib/auth.ts`.
+- Components of one area are in its folder (`admin/`, `player/`, `match/`, `shiel/`, `account/`).
+- The brand mark is `components/brand-logo.tsx`; its file is in `public/brand`, the preview pictures read it too.
+
+## Siege map
+
+`apps/web/src/sieges` (the former bdo-sieges, client only) with its own messages, loaded on `/sieges` only; its
+server is `apps/api/src/map`. Maps live in the browser (IndexedDB) and, with the permission `maps.create`, on the
+server; followers get changes and the owner's cursor over one WebSocket per map (`map/routes.ts`, `hub.ts`).
+Screenshots are in the database. The tile address is built in (`NEXT_PUBLIC_TILE_URL` at build time).
+
+## Pages
+
+`/` is the common home; each tool has its own address with its pages under it: `/solare/<region>` (the ladder; `classes`, `me` for linking one's player,
+`player`; `/solare/match` has no region), `/sieges/<region>` (and `/sieges/map`), `/shiel`. The header's nested menu is `components/main-nav.tsx`.
+
+The game region is a segment after the tool on pages whose data depends on it (`/solare/eu/classes`,
+`/sieges/ru`; helpers in `lib/region.ts`). It is chosen in the header (`components/locale-menu.tsx`, beside the language), never by a
+filter of a page; the cookie `region` only says where `proxy.ts` sends an address that names none.
+
 ## Collector
 
+- The guild ranking (`/sieges`: who holds castles and nodes) is read every `GUILD_INTERVAL_MINUTES` and needs
+  no cookie; only the holders are kept.
 - Bot protection of the game site is waited out, never worked around. Keep request pauses (`guard.ts`,
   `REQUEST_DELAY_MS`).
 
 ## Release
 
-Commit only when asked. A `v*` tag runs `ci.yml`, pushes the image to GHCR and tells Dokploy to deploy
+Commit only when asked. A `v*` tag runs `ci.yml`, pushes the images to GHCR and tells Dokploy to deploy
 (`release.yml`). The database is a separate Dokploy service, not part of this repository.

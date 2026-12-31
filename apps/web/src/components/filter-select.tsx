@@ -1,11 +1,20 @@
 'use client';
 
-import { XIcon } from 'lucide-react';
+import { SearchIcon, XIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFilterSubmit } from '@/components/filter-form';
-import { Hint } from '@/components/hint';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from '@/components/ui/combobox';
+import { InputGroupAddon } from '@/components/ui/input-group';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -43,61 +52,79 @@ function Items({ options }: { options: Option[] }) {
   );
 }
 
+/** An outlined button with the chosen value beside the name; its width is fixed, so choosing moves nothing. */
+const TRIGGER = buttonVariants({
+  variant: 'outline',
+  className: 'w-full justify-between gap-2 border-border px-4 sm:w-64',
+});
+const CHOSEN = 'mr-auto max-w-30 truncate bg-muted px-1.5 py-0.5 font-normal tracking-normal normal-case';
+
 /** A select of a filter form. The option with the value null is sent as an empty string. */
-export function FilterSelect(props: Props & { value: string | null; remember?: string }) {
-  const { name, label, options, value, remember } = props;
+export function FilterSelect(props: Props & { value: string | null }) {
+  const { name, label, options, value } = props;
   const [choice, choose] = useChoice(value);
-  // Only what the user picks is kept: opening somebody's link does not change it.
-  const pick = (next: string | null) => {
-    if (remember && next) document.cookie = `${remember}=${next}; path=/; max-age=31536000; samesite=lax`;
-    choose(next);
-  };
   return (
-    <Select modal={false} name={name} value={choice} onValueChange={pick} items={options}>
-      <SelectTrigger aria-label={label} className="min-w-28">
-        <SelectValue />
+    <Select modal={false} name={name} value={choice} onValueChange={choose} items={options}>
+      <SelectTrigger aria-label={label} className={TRIGGER}>
+        {label}
+        <SelectValue className={CHOSEN} />
       </SelectTrigger>
       <Items options={options} />
     </Select>
   );
 }
 
-/** The same with any number of values, each sent under the same name. Nothing chosen means everything. */
-export function MultiFilterSelect(props: Props & { values: string[]; placeholder: string }) {
-  const { name, label, options, values, placeholder } = props;
+/** The same with any number of values, found by typing. Nothing chosen means everything. */
+export function MultiFilterSelect(props: Props & { values: string[]; search: string }) {
+  const { name, label, options, values, search } = props;
   const [choice, choose] = useChoice(values);
   const { t } = useTranslation();
-  const summary = (chosen: string[]) => {
-    if (!chosen.length) return placeholder;
-    const names = chosen.map((value) => options.find((o) => o.value === value)?.label);
-    return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
-  };
+  const option = new Map(options.map((o) => [o.value, o]));
+  const names = choice.map((value) => option.get(value)?.label);
   return (
-    <div className="relative">
-      <Select modal={false} multiple name={name} value={choice} onValueChange={choose}>
-        {/* A fixed width, so that choosing does not move what stands next to it. */}
-        <SelectTrigger aria-label={label} className="w-72">
-          {/* The right padding keeps room for the cross, which lies over the field. */}
-          <SelectValue className="min-w-0 pr-9">
-            {(chosen: string[]) => <span className="truncate">{summary(chosen)}</span>}
-          </SelectValue>
-        </SelectTrigger>
-        <Items options={options} />
-      </Select>
+    <div className="relative w-full sm:w-64">
+      <Combobox
+        multiple
+        name={name}
+        value={choice}
+        onValueChange={choose}
+        items={options.map((o) => o.value as string)}
+        itemToStringLabel={(value: string) => option.get(value)?.label ?? value}
+      >
+        <ComboboxTrigger aria-label={label} className={TRIGGER}>
+          {label}
+          <span className={CHOSEN}>{names.length > 2 ? names.length : names.join(', ') || t('common.all')}</span>
+        </ComboboxTrigger>
+        {/* The search is the head of the list, with a line under it, not a field floating inside. */}
+        <ComboboxContent className="min-w-(--anchor-width) *:data-[slot=input-group]:m-0 *:data-[slot=input-group]:h-10 *:data-[slot=input-group]:border-b-border! *:data-[slot=input-group]:px-3">
+          <ComboboxInput showTrigger={false} placeholder={search}>
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+          </ComboboxInput>
+          <ComboboxEmpty>{t('common.empty')}</ComboboxEmpty>
+          <ComboboxList>
+            {(value: string) => (
+              <ComboboxItem key={value} value={value}>
+                {option.get(value)?.icon}
+                {option.get(value)?.label}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
       {/* Over the field, not in it: a button cannot hold another one. */}
       {choice.length > 0 && (
-        <Hint label={t('common.clear')}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="absolute inset-y-0 right-5 my-auto"
-            aria-label={t('common.clear')}
-            onClick={() => choose([])}
-          >
-            <XIcon />
-          </Button>
-        </Hint>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="absolute inset-y-0 right-9 my-auto"
+          aria-label={t('common.clear')}
+          onClick={() => choose([])}
+        >
+          <XIcon />
+        </Button>
       )}
     </div>
   );
