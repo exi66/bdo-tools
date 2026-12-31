@@ -28,17 +28,23 @@ async function cardEmbed(player: Player): Promise<EmbedBuilder> {
     { name: 'Место', value: card.place?.toString() ?? '—', inline: true },
     { name: 'Рейтинг', value: card.rating?.toString() ?? '—', inline: true },
     { name: 'Винрейт', value: percent(card.wins, card.wins + card.draws + card.losses), inline: true },
-    { name: 'Победы / ничьи / поражения', value: `${card.wins} / ${card.draws} / ${card.losses}`, inline: true },
+    { name: 'W / D / L', value: `${card.wins} / ${card.draws} / ${card.losses}`, inline: true },
     { name: 'K/D', value: deaths ? (kills / deaths).toFixed(1) : '—', inline: true },
   );
-  if (card.classes.length) {
-    const lines = card.classes.slice(0, CLASSES_SHOWN).map((c) => {
+  // The portrait of the most played class, the first of the list. Discord takes it from the site.
+  const main = card.classes[0];
+  if (main) message.setThumbnail(new URL(`/portraits/circle_${main.class_id}.png`, config.siteUrl).href);
+  // A class of the rank list may have no collected match yet: nothing to say about it.
+  const classes = card.classes.filter((c) => c.wins + c.draws + c.losses > 0).slice(0, CLASSES_SHOWN);
+  if (classes.length) {
+    const lines = classes.map((c) => {
       const played = c.wins + c.draws + c.losses;
       return `${classTitle(c)}: ${played} матч., ${percent(c.wins, played)} побед`;
     });
     message.addFields({ name: 'Классы (по собранным матчам)', value: lines.join('\n') });
   }
-  return card.season ? message.setFooter({ text: `Сезон ${card.season}` }) : message;
+  // The name of a season already says it is one.
+  return card.season ? message.setFooter({ text: card.season }) : message;
 }
 
 export async function solare(interaction: ChatInputCommandInteraction) {
