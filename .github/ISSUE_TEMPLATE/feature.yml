@@ -1,0 +1,27 @@
+name: Предложение
+description: Идея, как сделать удобнее
+labels: ['enhancement']
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Раздел
+      options:
+        - Арена Солларе
+        - Осады и карта
+        - Аукционист Шил (сайт или бот)
+        - Вход и профиль
+        - Другое
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Что хотелось бы
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Зачем
+      description: Какую задачу это решит.
