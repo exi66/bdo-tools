@@ -9,6 +9,7 @@ import { useTheme } from '@/components/theme-provider';
 import { LanguageMenu } from '@/components/language-menu';
 import { Hint } from '@/components/hint';
 import { UserMenu } from '@/components/user-menu';
+import { SolareIcon } from '@/components/solare-icon';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -65,8 +66,8 @@ export function Header({ lng, authUrl }: { lng: Language; authUrl: string }) {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Link href="/" className="font-medium whitespace-nowrap">
-        {t('app.title')}
+      <Link href="/" aria-label={t('app.title')}>
+        <SolareIcon aria-hidden className="size-7" />
       </Link>
       <nav className="flex gap-1 max-sm:hidden">
         {NAV.map(({ href, key }) => {

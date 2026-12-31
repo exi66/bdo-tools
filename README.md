@@ -232,5 +232,5 @@ docker compose exec app node src/collector/reparse.ts
 ## License
 
 [MIT](LICENSE). The class symbols and portraits in `apps/web/public` (`classes`, `portraits`, and
-`src/components/class-icons.ts` made from the former) are the game's own art, belong to Pearl Abyss and are not
-covered by it.
+`src/components/class-icons.ts` made from the former) are the game's own art. So is the Arena's icon
+(`solare-icon.ts`, the favicons), traced from it. All of these belong to Pearl Abyss and are not covered by the license.
