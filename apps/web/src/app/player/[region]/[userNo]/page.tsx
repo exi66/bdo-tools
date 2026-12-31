@@ -1,7 +1,6 @@
 import { ClassName, ClassPortrait } from '@/components/class-name';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { cache, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Crumbs } from '@/components/crumbs';
 import { AverageLabel } from '@/components/average-label';
 import { KillRatio } from '@/components/kill-ratio';
@@ -10,12 +9,12 @@ import { PlayerClasses } from '@/components/player-classes';
 import { PlayerLink } from '@/components/player-link';
 import { PlayerMatches } from '@/components/player-matches';
 import { bodyClass, headClass, Panel } from '@/components/panel';
-import { getPlayer } from '@/lib/api';
 import { fraction, percent, whole } from '@/lib/format';
 import { DimZero } from '@/components/dim-zero';
 import { classLabel } from '@/lib/game';
 import { env, getTranslation } from '@/lib/server';
 import { cn } from '@/lib/utils';
+import { load, total } from './player-data';
 
 type Props = { params: Promise<{ region: string; userNo: string }> };
 
@@ -35,14 +34,6 @@ function Total({ label, children }: { label: ReactNode; children: ReactNode }) {
 /** A number of the profile: a card of its own on a phone, a column of the row on a wide screen. */
 const STAT = 'border bg-muted px-2 py-3 text-center sm:border-0 sm:bg-transparent sm:p-0 sm:text-right';
 
-// Shared by the metadata and the page.
-const load = cache(async (region: string, userNo: string) => {
-  if (!env().regions.includes(region) || !/^[1-9]\d{0,17}$/.test(userNo)) notFound();
-  const player = await getPlayer(region, userNo);
-  if (!player.nickname) notFound();
-  return player;
-});
-
 /** What Discord and others show for a link to this page. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { region, userNo } = await params;
@@ -59,7 +50,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (rating) lines.unshift(`${t('stats.rating')} ${rating}`);
   const title = `${player.nickname} (${region})`;
   const description = lines.join('\n') || t('app.description');
-  return { title, description, openGraph: { title, description, siteName: 'bdo-solare' } };
+  return {
+    title,
+    description,
+    openGraph: { title, description, siteName: 'bdo-solare' },
+    // The picture is drawn by opengraph-image.tsx; this shows it full width.
+    twitter: { card: 'summary_large_image' },
+  };
 }
 
 export default async function PlayerPage({ params }: Props) {
@@ -76,9 +73,6 @@ export default async function PlayerPage({ params }: Props) {
     <KillRatio kills={kills} deaths={deaths} flawless={t('stats.flawless')} />
   );
   const rating = standing?.rating ?? player.totals[0]?.last_rating;
-  /** A total over every collected match; the API gives averages per season. */
-  const total = (stat: 'avg_kills' | 'avg_deaths') =>
-    player.totals.reduce((all, s) => all + Math.round(s[stat] * s.matches), 0);
   return (
     <>
       <Crumbs items={[{ label: t('nav.leaderboard'), href: '/' }, { label: player.nickname! }]} />
@@ -129,7 +123,7 @@ export default async function PlayerPage({ params }: Props) {
             <div className={cn(STAT, 'max-sm:order-3')}>
               <div className="text-xs text-muted-foreground">K/D</div>
               <div className="flex justify-center text-lg sm:justify-end">
-                {player.totals.length ? ratio(total('avg_kills'), total('avg_deaths')) : <Missing />}
+                {player.totals.length ? ratio(total(player, 'avg_kills'), total(player, 'avg_deaths')) : <Missing />}
               </div>
             </div>
             <div className={cn(STAT, 'max-sm:order-1')}>

@@ -16,7 +16,8 @@ const stop = new AbortController();
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => stop.abort());
 
-const log = (region: string, message: string) => console.log(`${new Date().toISOString()} ${region} ${message}`);
+// No time of its own: whatever keeps the container's output (Docker, Dokploy) stamps each line.
+const log = (region: string, message: string) => console.log(`${region} ${message}`);
 
 async function collectRankList(api: GameApi, region: string): Promise<void> {
   if ((await store.rankAgeMs(region)) >= config.rankIntervalMs) {
@@ -108,6 +109,6 @@ async function run(region: string): Promise<void> {
   }
 }
 
-log('*', `collecting ${config.regions.join(', ')}`);
+console.log(`collecting ${config.regions.join(', ')}`);
 await Promise.all(config.regions.map(run));
 await store.pool.end();
