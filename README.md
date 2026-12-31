@@ -1,0 +1,236 @@
+# bdo-solare
+
+Self-hosted statistics aggregator for Black Desert's Arena of Solare. It reads the game's rank list,
+fetches match details, downloads replays, parses them into Postgres and serves them read-only through
+PostgREST, with a website on top. Not affiliated with Pearl Abyss. It relies on an internal API that may change or disappear.
+
+The game API and the replay format are described in [docs/SPEC.md](docs/SPEC.md) (Russian), with a
+standalone Python parser in [docs/solare_ref.py](docs/solare_ref.py).
+
+## Run
+
+1. `cp .env.example .env` and set the two passwords and `BETTER_AUTH_SECRET`.
+2. Start:
+
+```sh
+docker compose up -d --build
+docker compose logs -f app
+```
+
+The site is at `http://127.0.0.1:5173`, the API at `http://127.0.0.1:3000`. `docker compose down` stops everything and keeps the data.
+
+There are two containers: `postgres`, and `app` with everything else. `app` applies the
+[migrations](apps/api/db/migrations) on start, then runs these; if one stops, the container restarts.
+
+| Process   | Port | Role                                 |
+| --------- | ---- | ------------------------------------ |
+| web       | 5173 | the site                             |
+| postgrest | 3000 | read-only HTTP API                   |
+| auth      | 3001 | Discord sign-in and player links     |
+| collector |      | rank list, match details and replays |
+
+## Sign-in and player links
+
+The sign-in service ([Better Auth](https://better-auth.com) on [Hono](https://hono.dev)) listens on port 3001.
+Create an application at <https://discord.com/developers/applications>, add the redirect
+`<AUTH_URL>/api/auth/callback/discord` and put its id and secret into `.env`. Without them the service
+runs, but nobody can sign in.
+
+| Variable                                     | Meaning                                                      |
+| -------------------------------------------- | ------------------------------------------------------------ |
+| `BETTER_AUTH_SECRET`                         | 32 random characters or more                                 |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | the Discord application                                      |
+| `ADMIN_DISCORD_IDS`                          | Discord user ids of those who confirm links, comma separated |
+| `AUTH_URL`                                   | address of this service as browsers see it                   |
+| `FRONT_URL`                                  | address of the site, the only one allowed to call it         |
+| `COOKIE_DOMAIN`                              | parent domain of the site and this service; empty locally    |
+
+The session is a cookie: keep the site and this service on subdomains of one domain, and send requests
+with `credentials: 'include'`. Signing in starts with `POST /api/auth/sign-in/social` with
+`{"provider": "discord", "callbackURL": "<FRONT_URL>"}`, which answers with the `url` to open.
+
+| Request                                         | Who   | Does                                             |
+| ----------------------------------------------- | ----- | ------------------------------------------------ |
+| `GET /api/me`                                   | user  | the user, whether they are an admin, their links |
+| `PUT /api/me/links/:region` `{"userNo": "..."}` | user  | claims a player, one per region                  |
+| `DELETE /api/me/links/:region`                  | user  | removes the claim                                |
+| `GET /api/admin/links` (`?verified=true`)       | admin | claims to confirm, or confirmed links            |
+| `POST /api/admin/links/:userId/:region/verify`  | admin | confirms a claim                                 |
+| `DELETE /api/admin/links/:userId/:region`       | admin | rejects a claim or withdraws a link              |
+| `GET`, `POST /api/admin/seasons`                 | admin | lists seasons, adds one                           |
+| `PUT`, `DELETE /api/admin/seasons/:id`           | admin | changes or removes a season                       |
+
+Discord only proves who the Discord user is, so a claim counts once an admin has confirmed it.
+Find a player's `userNo` through `/leaderboard?region=eq.EU&current=is.true&nickname=eq.<family name>` of the API.
+
+## Site
+
+Pages are rendered on the server: leaderboard, classes, a page per player at `/player/<region>/<userNo>`
+(with a preview for links sent to Discord and others) and per match at `/match/<id>`, the profile with player links
+and the list of claims for admins. Russian and English. Class and stance names live in
+[apps/web/src/messages](apps/web/src/messages).
+
+| Variable    | Meaning                                 |
+| ----------- | --------------------------------------- |
+| `API_URL`   | the statistics API as browsers reach it |
+| `AUTH_URL`  | the sign-in service as browsers see it  |
+| `FRONT_URL` | the site itself                         |
+| `REGIONS`   | regions to offer                        |
+
+## Deploy
+
+The database runs on its own, apart from this repository. GitHub builds one image with everything else, and
+[Dokploy](https://dokploy.com) pulls it. A `v*` tag runs the checks, pushes `ghcr.io/<owner>/<repo>` and asks
+Dokploy to deploy ([release.yml](.github/workflows/release.yml)).
+
+Once:
+
+1. In Dokploy, create a Postgres service (`postgres:18`). Give it its own instance: the migrations create
+   cluster-wide roles. Set up its backups.
+2. Create an Application with the Docker provider and image `ghcr.io/<owner>/<repo>:latest`. Make the package
+   public on GitHub, or give Dokploy credentials for the registry.
+3. Set its environment:
+
+   | Variable                                     | Value                                              |
+   | -------------------------------------------- | -------------------------------------------------- |
+   | `DATABASE_URL`                               | internal connection URL of the Postgres service    |
+   | `AUTHENTICATOR_PASSWORD`                     | a new password for the role PostgREST logs in with |
+   | `BETTER_AUTH_SECRET`                         | 32 random characters or more                       |
+   | `API_URL`, `AUTH_URL`                        | `https://<api domain>`                             |
+   | `FRONT_URL`                                  | `https://<site domain>`                            |
+   | `COOKIE_DOMAIN`                              | the parent domain of both                          |
+   | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | the Discord application                            |
+   | `ADMIN_DISCORD_IDS`                          | who confirms player links                          |
+
+4. Add the domains: the site one to port 5173; the API one twice, path `/` to port 3000 and path `/api` to
+   port 3001 (do not strip the path). Keep both under one parent domain and set it as `COOKIE_DOMAIN`, or
+   `/admin` is not found for anyone.
+5. To keep replays, mount a volume at `/data`.
+6. In the GitHub repository, add the secrets `DOKPLOY_URL`, `DOKPLOY_API_KEY` and `DOKPLOY_APP_ID`.
+
+The statistics API is public and read-only.
+
+## Cookie
+
+The rank list and replays need no cookie. Match details are only answered when the request has the
+`blackdesert<locale>` cookie. It is not a login: any value is accepted.
+
+A value is already set in [apps/api/src/collector/cookies.ts](apps/api/src/collector/cookies.ts). The collector picks the
+name by region (`blackdeserten-us` for EU and NA, `blackdesertru-ru` for RU). For other regions add their
+locale to `LOCALES`.
+
+## Settings
+
+In `.env` locally, in the application's environment in Dokploy.
+
+| Variable                | Default             | Meaning                                                                            |
+| ----------------------- | ------------------- | ---------------------------------------------------------------------------------- |
+| `REGIONS`               | `RU,EU`             | `RU`, `EU`, `NA`, `KR`, `JP`, `TW`, `SA`, `ASIA`, `TR`; only RU and EU are checked |
+| `RANK_INTERVAL_MINUTES` | `1`                 | how often the rank list is read; new matches come only from it                     |
+| `REQUEST_DELAY_MS`      | `5000`              | pause between game server requests of one region, at least 1000                    |
+| `DETAIL_BATCH`          | `20`                | most matches in one details request                                                |
+| `MATCH_LIMIT`           | `0`                 | queue only the newest N matches of a rank list; `0` queues all, see below          |
+| `KEEP_REPLAYS`          | `false`             | keep `.repz` files (3-6 MB each) to parse them again                               |
+| `COLLECTOR`             | `true`              | `false` runs the site and the API without collecting                               |
+| `API_BIND`, `API_PORT`  | `127.0.0.1`, `3000` | where the API listens; `0.0.0.0` exposes it                                        |
+
+The first start queues about 2000 matches per region, at 3-6 MB each. With `MATCH_LIMIT=500` it
+takes a quarter of that. The CDN deletes old replays, so what is skipped may be gone later.
+
+Each region is collected independently and every table is keyed by region.
+
+With `KEEP_REPLAYS=true` files are written to `<region>/<record number>.repz` in the Docker volume
+`solare_replays` (`/data/replays` inside `app`), or to `apps/api/data/replays` without Docker. Copy them
+out with `docker compose cp app:/data/replays ./replays`.
+
+## Failures and bot protection
+
+A replay that cannot be downloaded, parsed or saved is tried three more times, 30 minutes apart, and
+then left as `failed`.
+
+After a failed rank list or details request, including a challenge page from the game site's bot
+protection, the collector pauses that step for the region: 5 minutes, doubling up to 20. It does not
+try to get around the protection.
+
+History starts when you start collecting: the CDN deletes old replays.
+
+## Seasons
+
+Season dates and types are not in the collected data, so an admin enters them on the site's `/admin` page.
+Periods of one region must not overlap. A season is derived from the match date, so adding one also labels
+old matches.
+
+A new season type is one row: `insert into private.season_type (code) values ('own_gear')`.
+
+The API returns class and stance codes (`class_id`, `skill_branch`); clients name them, see the tables in [docs/SPEC.md](docs/SPEC.md).
+
+## API
+
+| Path                                          | Content                                                                                                                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `/leaderboard`                                | official rank list, one row per player: the live one (`current=is.true`) and each finished season's last (`season=eq.…&current=is.false`) |
+| `/standings`                                  | how place and win/loss record changed over time                                                                                           |
+| `/player_classes`                             | which classes the list named for a player, and when                                                                                       |
+| `/seasons`                                    | seasons you have entered, with their type                                                                                                 |
+| `/matches`                                    | matches with score, date and season                                                                                                       |
+| `/match_players`                              | final per-player stats, rating, character, guild                                                                                          |
+| `/rating_changes`                             | rating gained or lost by each player of a match                                                                                           |
+| `/rounds`, `/kills`                           | round timing and kill log                                                                                                                 |
+| `/players`, `/class_stats`, `/rating_history` | aggregates                                                                                                                                |
+| `/status`                                     | how far collection has got                                                                                                                |
+
+Queries use [PostgREST syntax](https://docs.postgrest.org/en/stable/references/api/tables_views.html):
+
+```
+/match_players?region=eq.EU&nickname=eq.<family name>&order=played_at.desc&limit=20
+/class_stats?region=eq.EU&order=picks.desc
+```
+
+## What the numbers mean
+
+- **Sample.** Only matches of players on the rank list are collected, so statistics describe the top of the ladder.
+- **Players** are identified by `user_no`, the game's account id; `nickname` is the latest one seen.
+- **Only parsed replays appear** in match and player views. API answers are kept, but they name players without ids.
+- **`played_at`** is when the replay was uploaded to the CDN.
+- **`rating`** is the value stored in the replay, taken before the match.
+- **`rating_change`** is known only for the player whose match list was requested.
+- **Final totals are authoritative.** Statistics come from them; the kill log is a supplement.
+
+## Development
+
+Node 24 or newer, pnpm and Docker. The API runs without a build step.
+
+| Path                 | Content                                                           |
+| -------------------- | ----------------------------------------------------------------- |
+| [apps/api](apps/api) | collector, replay parser, migrations, sign-in service; plain Node |
+| [apps/web](apps/web) | the site: Next.js                                                 |
+| [docker](docker)     | what the image runs                                               |
+| [docs](docs)         | game API and replay format                                        |
+
+To work on the site, run the rest in Docker without collecting, and the dev server beside it. `WEB_PORT`
+moves the container's own copy of the site out of the way:
+
+```sh
+pnpm install
+COLLECTOR=false WEB_PORT=8080 docker compose up -d --build
+pnpm dev:web        # http://localhost:5173
+```
+
+```sh
+pnpm test           # the API's tests start a throwaway Postgres in Docker
+                    # parser tests also need real replays in .local/replays/<region>/<id>/, else they are skipped
+pnpm lint && pnpm format:check && pnpm typecheck && pnpm build   # with the tests, what CI runs
+node apps/api/src/parser/cli.ts match.repz
+```
+
+After a parser change, re-read the saved replays:
+
+```sh
+docker compose exec app node src/collector/reparse.ts
+```
+
+## License
+
+[MIT](LICENSE). The class symbols and portraits in `apps/web/public` (`classes`, `portraits`, and
+`src/components/class-icons.ts` made from the former) are the game's own art, belong to Pearl Abyss and are not
+covered by it.

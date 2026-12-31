@@ -1,0 +1,23 @@
+{
+  "name": "bdo-solare",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted statistics aggregator and site for Black Desert Arena of Solare",
+  "license": "MIT",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "format": "pnpm -r format",
+    "format:check": "pnpm -r format:check",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  }
+}

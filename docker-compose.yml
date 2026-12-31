@@ -1,0 +1,51 @@
+# The image as it runs in production, with a database of its own beside it.
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: solare
+      POSTGRES_DB: solare
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "solare", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://solare:${POSTGRES_PASSWORD}@postgres:5432/solare
+      AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD:?set AUTHENTICATOR_PASSWORD in .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      API_URL: ${API_URL:-http://localhost:3000}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3001}
+      FRONT_URL: ${FRONT_URL:-http://localhost:5173}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
+      COLLECTOR: ${COLLECTOR:-true}
+      REGIONS: ${REGIONS:-RU,EU}
+      RANK_INTERVAL_MINUTES: ${RANK_INTERVAL_MINUTES:-1}
+      REQUEST_DELAY_MS: ${REQUEST_DELAY_MS:-5000}
+      DETAIL_BATCH: ${DETAIL_BATCH:-20}
+      MATCH_LIMIT: ${MATCH_LIMIT:-0}
+      KEEP_REPLAYS: ${KEEP_REPLAYS:-false}
+      REPLAY_DIR: /data/replays
+    volumes:
+      - replays:/data
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-3000}:3000"
+      - "${API_BIND:-127.0.0.1}:${AUTH_PORT:-3001}:3001"
+      - "${API_BIND:-127.0.0.1}:${WEB_PORT:-5173}:5173"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  replays:

@@ -1,0 +1,68 @@
+import { decodeRecord } from './codec.ts';
+import { readContainer } from './container.ts';
+import { parseRoster, parseScores, parseStartInfo, parseTimeline, roundsFromScores, type Timeline } from './match.ts';
+import type { Player, Replay } from './types.ts';
+
+export type * from './types.ts';
+
+/** Bump when the output changes so stored replays get parsed again. */
+export const PARSER_VERSION = 3;
+const KNOWN_GAME_VERSION = 217;
+
+export function parseReplay(repz: Buffer): Replay {
+  const entries = readContainer(repz);
+  const warnings: string[] = [];
+
+  const record = (name: string): Buffer => {
+    const entry = entries.get(`${name}.rep`);
+    if (!entry) throw new Error(`${name}.rep is missing`);
+    return decodeRecord(entry.read());
+  };
+  const attempt = <T>(what: string, fallback: T, run: () => T): T => {
+    try {
+      return run();
+    } catch (error) {
+      warnings.push(`${what}: ${(error as Error).message}`);
+      return fallback;
+    }
+  };
+
+  // Without the roster there is nothing to store, so this one is allowed to throw.
+  const roster = parseRoster(record('instanceInfo'), (id) => entries.has(`${id}.rep`));
+  if (!roster.length) throw new Error('instanceInfo: no players found');
+
+  const gameVersion = attempt('version', null, () => record('version').readUInt32LE(4));
+  if (gameVersion !== null && gameVersion !== KNOWN_GAME_VERSION) {
+    warnings.push(`unknown replay version ${gameVersion}, fields may have moved`);
+  }
+  const durationMs = attempt('replayLength', null, () => {
+    const value = record('replayLength').readUInt32LE(4);
+    // Some replays hold garbage here, which would not fit the database column either.
+    if (value >= 0x80000000) throw new Error(`impossible duration ${value}`);
+    return value;
+  });
+  const starts = attempt('StartInfo', new Map(), () => parseStartInfo(record('StartInfo')));
+  const scores = attempt('scoreinfo', [], () => parseScores(record('scoreinfo')));
+  // The kill log and round times are extras: results and totals do not depend on them.
+  const timeline = attempt<Timeline>('timeLineEvent', { times: new Map(), kills: [] }, () =>
+    parseTimeline(record('timeLineEvent')),
+  );
+  const rounds = roundsFromScores(scores).map((r) => ({ ...r, ...timeline.times.get(r.round) }));
+
+  const players: Player[] = roster.map((entry) => ({ ...entry, character: starts.get(entry.nickname) ?? null }));
+
+  const score = scores.at(-1) ?? null;
+  const winnerTeam = !score || score[0] === score[1] ? null : score[0] > score[1] ? 0 : 1;
+
+  return {
+    parserVersion: PARSER_VERSION,
+    gameVersion,
+    durationMs,
+    score,
+    winnerTeam,
+    rounds,
+    kills: timeline.kills,
+    players,
+    warnings,
+  };
+}

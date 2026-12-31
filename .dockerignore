@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/.env*
+**/*.tsbuildinfo
+.git
+.local
+.playwright-mcp
+data
+**/data

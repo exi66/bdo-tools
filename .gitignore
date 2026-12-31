@@ -1,0 +1,9 @@
+.local/
+.playwright-mcp/
+node_modules/
+data/
+.env
+.next/
+next-env.d.ts
+*.tsbuildinfo
+*.log
