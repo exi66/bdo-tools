@@ -37,7 +37,10 @@ test('a player link is claimed and confirmed', { skip: !url && 'no database' }, 
   const pool = createPool(url);
   try {
     for (const id of ['ann', 'bob', 'boss']) {
-      await pool.query(`insert into auth."user" (id, name, email, "emailVerified") values ($1, $1, $1 || '@test', true)`, [id]);
+      await pool.query(
+        `insert into auth."user" (id, name, email, "emailVerified") values ($1, $1, $1 || '@test', true)`,
+        [id],
+      );
       await pool.query(
         `insert into auth.account (id, "accountId", "providerId", "userId", "updatedAt") values ($1, $1 || '-discord', 'discord', $1, now())`,
         [id],
@@ -74,15 +77,22 @@ test('a player link is claimed and confirmed', { skip: !url && 'no database' }, 
     assert.equal((await call('ann', 'PUT', '/api/me/links/LT', { userNo: '42' })).status, 204);
     assert.equal((await call('bob', 'PUT', '/api/me/links/LT', { userNo: '42' })).status, 204);
     assert.equal((await links('ann'))[0]!.verified, false);
-    const claims = (await (await call('boss', 'GET', '/api/admin/links')).json()) as { links: { userId: string; discordId: string }[] };
+    const claims = (await (await call('boss', 'GET', '/api/admin/links')).json()) as {
+      links: { userId: string; discordId: string }[];
+    };
     assert.equal(claims.links.find((l) => l.userId === 'ann')?.discordId, 'ann-discord');
 
     assert.equal((await call('ann', 'POST', '/api/admin/links/ann/LT/verify')).status, 403);
     assert.equal((await call('boss', 'POST', '/api/admin/links/ann/LT/verify')).status, 204);
     assert.equal((await call('boss', 'POST', '/api/admin/links/bob/LT/verify')).status, 409);
     assert.equal((await links('ann'))[0]!.verified, true);
-    const whose = (await (await call('boss', 'GET', '/api/admin/links?region=LT&userNo=42')).json()) as { links: { userId: string }[] };
-    assert.deepEqual(whose.links.map((l) => l.userId), ['ann', 'bob']);
+    const whose = (await (await call('boss', 'GET', '/api/admin/links?region=LT&userNo=42')).json()) as {
+      links: { userId: string }[];
+    };
+    assert.deepEqual(
+      whose.links.map((l) => l.userId),
+      ['ann', 'bob'],
+    );
     assert.equal((await call('ann', 'GET', '/api/admin/links?region=LT&userNo=42')).status, 403);
     // Claiming the same player again keeps the confirmation.
     assert.equal((await call('ann', 'PUT', '/api/me/links/LT', { userNo: '42' })).status, 204);
@@ -94,8 +104,16 @@ test('a player link is claimed and confirmed', { skip: !url && 'no database' }, 
 
     // Seasons, in a region no other test uses.
     const seasons = async () =>
-      AdminSeasons.parse(await (await call('boss', 'GET', '/api/admin/seasons')).json()).seasons.filter((s) => s.region === 'LT');
-    const season = { region: 'LT', name: 'One', type: 'group', startsAt: '2026-01-01T00:00:00Z', endsAt: '2026-02-01T00:00:00Z' };
+      AdminSeasons.parse(await (await call('boss', 'GET', '/api/admin/seasons')).json()).seasons.filter(
+        (s) => s.region === 'LT',
+      );
+    const season = {
+      region: 'LT',
+      name: 'One',
+      type: 'group',
+      startsAt: '2026-01-01T00:00:00Z',
+      endsAt: '2026-02-01T00:00:00Z',
+    };
     const create = (changes: object) => call('boss', 'POST', '/api/admin/seasons', { ...season, ...changes });
     await pool.query(`delete from private.season where region_id = (select id from private.region where code = 'LT')`);
     assert.equal((await call('ann', 'POST', '/api/admin/seasons', season)).status, 403);
@@ -105,8 +123,14 @@ test('a player link is claimed and confirmed', { skip: !url && 'no database' }, 
     assert.equal((await create({ startsAt: '2026-03-01T00:00:00Z', endsAt: '2026-04-01T00:00:00Z' })).status, 409);
     assert.equal((await create({ name: 'Two' })).status, 409);
     const [one] = await seasons();
-    assert.equal((await call('boss', 'PUT', `/api/admin/seasons/${one!.id}`, { ...season, name: 'First', type: 'solo' })).status, 204);
-    assert.deepEqual((await seasons()).map((s) => [s.name, s.type]), [['First', 'solo']]);
+    assert.equal(
+      (await call('boss', 'PUT', `/api/admin/seasons/${one!.id}`, { ...season, name: 'First', type: 'solo' })).status,
+      204,
+    );
+    assert.deepEqual(
+      (await seasons()).map((s) => [s.name, s.type]),
+      [['First', 'solo']],
+    );
     assert.equal((await call('boss', 'DELETE', `/api/admin/seasons/${one!.id}`)).status, 204);
     assert.equal((await call('boss', 'DELETE', `/api/admin/seasons/${one!.id}`)).status, 404);
     assert.deepEqual(await seasons(), []);

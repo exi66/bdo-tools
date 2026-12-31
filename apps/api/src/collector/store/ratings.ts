@@ -6,7 +6,11 @@ import type { MatchRecord } from '../game.ts';
  * A rank list player with matches whose rating change they were not asked about, newest first.
  * Replays are parsed by then, so asking costs one request for up to `limit` matches.
  */
-export async function nextRatingBatch(pool: pg.Pool, region: string, limit: number): Promise<{ userNo: string; recordNos: string[] } | null> {
+export async function nextRatingBatch(
+  pool: pg.Pool,
+  region: string,
+  limit: number,
+): Promise<{ userNo: string; recordNos: string[] } | null> {
   const { rows } = await pool.query(
     `with unasked as (
        select p.player_id, m.record_no
@@ -27,7 +31,13 @@ export async function nextRatingBatch(pool: pg.Pool, region: string, limit: numb
 }
 
 /** Every requested match is remembered, also without an answer, so that it is not asked again. */
-export async function saveRatingChanges(pool: pg.Pool, region: string, userNo: string, requested: string[], records: MatchRecord[]): Promise<void> {
+export async function saveRatingChanges(
+  pool: pg.Pool,
+  region: string,
+  userNo: string,
+  requested: string[],
+  records: MatchRecord[],
+): Promise<void> {
   const changes = new Map(records.map((r) => [String(r._recordNo), r._myVaryRankRating ?? null]));
   await pool.query(
     `insert into private.rating_change (match_id, player_id, change)

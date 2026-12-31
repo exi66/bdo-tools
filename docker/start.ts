@@ -17,7 +17,11 @@ const password = required('AUTHENTICATOR_PASSWORD');
 required('BETTER_AUTH_SECRET');
 
 // The database is run apart from this container and may still be starting.
-for (let attempt = 1; spawnSync('node', ['src/db/migrate.ts'], { cwd: API, stdio: 'inherit' }).status !== 0; attempt++) {
+for (
+  let attempt = 1;
+  spawnSync('node', ['src/db/migrate.ts'], { cwd: API, stdio: 'inherit' }).status !== 0;
+  attempt++
+) {
   if (attempt === 20) throw new Error('the database could not be migrated');
   await sleep(3000);
 }
@@ -34,9 +38,10 @@ function stop(code: number): void {
   stopping = true;
   for (const child of children) child.kill('SIGTERM');
   const running = children.filter((child) => child.exitCode === null && child.signalCode === null);
-  void Promise.race([Promise.all(running.map((child) => new Promise((done) => child.once('exit', done)))), sleep(8000)]).then(
-    () => process.exit(code),
-  );
+  void Promise.race([
+    Promise.all(running.map((child) => new Promise((done) => child.once('exit', done)))),
+    sleep(8000),
+  ]).then(() => process.exit(code));
 }
 
 function start(name: string, command: string, args: string[], cwd: string, env: Record<string, string>): void {

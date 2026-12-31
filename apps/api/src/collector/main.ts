@@ -19,7 +19,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => 
 const log = (region: string, message: string) => console.log(`${new Date().toISOString()} ${region} ${message}`);
 
 async function collectRankList(api: GameApi, region: string): Promise<void> {
-  if (await store.rankAgeMs(region) >= config.rankIntervalMs) {
+  if ((await store.rankAgeMs(region)) >= config.rankIntervalMs) {
     const list = await api.rankList(region);
     const added = await store.saveRankList(region, list, config.matchLimit);
     log(region, `rank list: ${list.length} rows, ${added} new matches`);
@@ -81,9 +81,18 @@ async function collectReplay(region: string): Promise<boolean> {
 async function run(region: string): Promise<void> {
   // Every region has its own server, so each keeps its own request pacing and pauses.
   const api = new GameApi(config.requestDelayMs);
-  const rankList = guard((message) => log(region, message), () => collectRankList(api, region));
-  const details = guard((message) => log(region, message), () => collectDetails(api, region));
-  const ratings = guard((message) => log(region, message), () => collectRatings(api, region));
+  const rankList = guard(
+    (message) => log(region, message),
+    () => collectRankList(api, region),
+  );
+  const details = guard(
+    (message) => log(region, message),
+    () => collectDetails(api, region),
+  );
+  const ratings = guard(
+    (message) => log(region, message),
+    () => collectRatings(api, region),
+  );
   const cookie = config.cookies[region];
   if (!cookie) log(region, 'no cookie from src/collector/cookies.ts, match details are not fetched');
   while (!stop.signal.aborted) {

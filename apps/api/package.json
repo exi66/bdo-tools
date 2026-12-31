@@ -14,7 +14,10 @@
     "migrate": "node src/db/migrate.ts",
     "collect": "node src/collector/main.ts",
     "auth": "node src/auth/main.ts",
-    "reparse": "node src/collector/reparse.ts"
+    "reparse": "node src/collector/reparse.ts",
+    "lint": "cd ../.. && oxlint -c apps/api/.oxlintrc.json apps/api docker",
+    "format": "prettier --write . ../../docker",
+    "format:check": "prettier --check . ../../docker"
   },
   "dependencies": {
     "@hono/node-server": "^2.2.0",
@@ -25,6 +28,8 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
+    "oxlint": "^1.100.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2"
   },
   "license": "MIT"

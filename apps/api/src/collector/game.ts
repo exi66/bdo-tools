@@ -90,10 +90,15 @@ export class GameApi {
     return json._rankList;
   }
   async recordDetail(region: string, userNo: string, recordNos: string[], cookie: string): Promise<MatchRecord[]> {
-    const json = await this.post<{ _recordList: MatchRecord[] }>(region, 'GetRecordDetail', {
-      _userNo: userNo,
-      _recordNoList: recordNos.join(','),
-    }, cookie);
+    const json = await this.post<{ _recordList: MatchRecord[] }>(
+      region,
+      'GetRecordDetail',
+      {
+        _userNo: userNo,
+        _recordNoList: recordNos.join(','),
+      },
+      cookie,
+    );
     if (!Array.isArray(json._recordList)) throw new Error(`${region}: no record list in the answer`);
     return json._recordList;
   }

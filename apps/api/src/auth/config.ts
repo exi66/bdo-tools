@@ -17,7 +17,12 @@ export function loadAuthConfig() {
     /** Set when the site is on another subdomain and its server has to see the session cookie. */
     cookieDomain: process.env.COOKIE_DOMAIN || null,
     /** Discord user ids of those who confirm player links. */
-    admins: new Set((process.env.ADMIN_DISCORD_IDS || '').split(',').map((id) => id.trim()).filter(Boolean)),
+    admins: new Set(
+      (process.env.ADMIN_DISCORD_IDS || '')
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
     port: Number(process.env.AUTH_PORT || 3001),
   };
 }

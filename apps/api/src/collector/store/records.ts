@@ -9,7 +9,11 @@ const LEASE = '10 minutes';
  * Takes the next batch of matches that belong to one player, newest first. The batch is hidden from
  * other workers for `LEASE`, so a worker that dies gives it back by doing nothing.
  */
-export async function claimBatch(pool: pg.Pool, region: string, limit: number): Promise<{ userNo: string; recordNos: string[] } | null> {
+export async function claimBatch(
+  pool: pg.Pool,
+  region: string,
+  limit: number,
+): Promise<{ userNo: string; recordNos: string[] } | null> {
   const { rows } = await pool.query(
     `with head as (
        select f.source_player_id
@@ -54,7 +58,12 @@ export async function releaseBatch(pool: pg.Pool, region: string, recordNos: str
  * Keeps the answers and the replay links. Players are written from the replay, because the answer
  * names them without ids. `requested` records missing from `records` are retried, then given up on.
  */
-export async function saveDetails(pool: pg.Pool, region: string, requested: string[], records: MatchRecord[]): Promise<void> {
+export async function saveDetails(
+  pool: pg.Pool,
+  region: string,
+  requested: string[],
+  records: MatchRecord[],
+): Promise<void> {
   await transaction(pool, async (db) => {
     const rid = await regionId(db, region);
     const found = new Set<string>();

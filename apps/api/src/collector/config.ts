@@ -19,7 +19,10 @@ function number(name: string, fallback: number, minimum: number): number {
 }
 
 export function loadConfig() {
-  const regions = (process.env.REGIONS || 'RU,EU').split(',').map((r) => r.trim().toUpperCase()).filter(Boolean);
+  const regions = (process.env.REGIONS || 'RU,EU')
+    .split(',')
+    .map((r) => r.trim().toUpperCase())
+    .filter(Boolean);
   for (const region of regions) if (!HOSTS[region]) throw new Error(`unknown region ${region}`);
   return {
     regions,

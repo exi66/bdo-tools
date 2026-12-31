@@ -10,7 +10,9 @@ import { seasonRoutes } from './seasons.ts';
 export interface SessionAuth {
   handler(request: Request): Promise<Response>;
   api: {
-    getSession(input: { headers: Headers }): Promise<{ user: { id: string; name: string; image?: string | null } } | null>;
+    getSession(input: {
+      headers: Headers;
+    }): Promise<{ user: { id: string; name: string; image?: string | null } } | null>;
   };
 }
 
@@ -29,12 +31,16 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth) 
   const app = new Hono<Env>();
 
   app.get('/health', (c) => c.text('ok'));
-  app.use('/api/*', cors({ origin: config.frontUrl, credentials: true, allowMethods: ['GET', 'POST', 'PUT', 'DELETE'] }));
+  app.use(
+    '/api/*',
+    cors({ origin: config.frontUrl, credentials: true, allowMethods: ['GET', 'POST', 'PUT', 'DELETE'] }),
+  );
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
   const signedIn = createMiddleware<Env>(async (c, next) => {
     // The session is a cookie, so a change must come from our own site and not from any page the user opens.
-    if (c.req.method !== 'GET' && c.req.header('origin') !== config.frontUrl) return c.json({ error: 'wrong origin' }, 403);
+    if (c.req.method !== 'GET' && c.req.header('origin') !== config.frontUrl)
+      return c.json({ error: 'wrong origin' }, 403);
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return c.json({ error: 'not signed in' }, 401);
     const { rows } = await pool.query(
@@ -42,7 +48,10 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth) 
       [session.user.id],
     );
     c.set('user', session.user);
-    c.set('admin', rows.some((r) => config.admins.has(r.accountId)));
+    c.set(
+      'admin',
+      rows.some((r) => config.admins.has(r.accountId)),
+    );
     await next();
   });
   const adminOnly = createMiddleware<Env>(async (c, next) => {
@@ -92,7 +101,9 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth) 
   };
 
   app.delete('/api/me/links/:region', async (c) =>
-    (await remove(c.get('user').id, c.req.param('region'))) ? c.body(null, 204) : c.json({ error: 'no such link' }, 404),
+    (await remove(c.get('user').id, c.req.param('region')))
+      ? c.body(null, 204)
+      : c.json({ error: 'no such link' }, 404),
   );
 
   app.route('/api/admin/seasons', seasonRoutes(pool));
@@ -131,7 +142,9 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth) 
 
   // Rejects a claim or withdraws a confirmed link.
   app.delete('/api/admin/links/:userId/:region', async (c) =>
-    (await remove(c.req.param('userId'), c.req.param('region'))) ? c.body(null, 204) : c.json({ error: 'no such link' }, 404),
+    (await remove(c.req.param('userId'), c.req.param('region')))
+      ? c.body(null, 204)
+      : c.json({ error: 'no such link' }, 404),
   );
 
   return app;

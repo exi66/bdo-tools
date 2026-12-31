@@ -22,7 +22,20 @@ const run = async (parse: () => Replay, save: () => Promise<void>) => {
 const parsed = () => ({ score: [3, 0] }) as unknown as Replay;
 
 test('a failed parse and a failed save are both recorded', async () => {
-  assert.deepEqual(await run(() => { throw new Error('bad file'); }, async () => {}), ['error recorded']);
-  assert.deepEqual(await run(parsed, async () => { throw new Error('connection lost'); }), ['error recorded']);
+  assert.deepEqual(
+    await run(
+      () => {
+        throw new Error('bad file');
+      },
+      async () => {},
+    ),
+    ['error recorded'],
+  );
+  assert.deepEqual(
+    await run(parsed, async () => {
+      throw new Error('connection lost');
+    }),
+    ['error recorded'],
+  );
   assert.deepEqual(await run(parsed, async () => {}), []);
 });

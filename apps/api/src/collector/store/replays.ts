@@ -4,11 +4,14 @@ import type { Replay } from '../../parser/index.ts';
 import { insertMany, playerIds, regionId, transaction, unique, type Db } from './db.ts';
 
 async function guildIds(db: Db, region: number, names: string[]): Promise<Map<string, string>> {
-  await db.query(
-    'insert into private.guild (region_id, name) select $1, unnest($2::text[]) on conflict do nothing',
-    [region, unique(names).sort()],
-  );
-  const { rows } = await db.query('select id, name from private.guild where region_id = $1 and name = any($2)', [region, unique(names)]);
+  await db.query('insert into private.guild (region_id, name) select $1, unnest($2::text[]) on conflict do nothing', [
+    region,
+    unique(names).sort(),
+  ]);
+  const { rows } = await db.query('select id, name from private.guild where region_id = $1 and name = any($2)', [
+    region,
+    unique(names),
+  ]);
   return new Map(rows.map((r) => [r.name, r.id]));
 }
 
@@ -45,7 +48,13 @@ export async function nextReplay(pool: pg.Pool, region: string): Promise<{ recor
   return rows.length ? { recordNo: rows[0].record_no, url: rows[0].download_url } : null;
 }
 
-async function updateFetch(pool: pg.Pool, region: string, recordNo: string, set: string, values: unknown[] = []): Promise<void> {
+async function updateFetch(
+  pool: pg.Pool,
+  region: string,
+  recordNo: string,
+  set: string,
+  values: unknown[] = [],
+): Promise<void> {
   await pool.query(
     `update private.match_fetch f set ${set}
      from private.match m join private.region r on r.id = m.region_id
@@ -104,7 +113,11 @@ export async function saveReplay(
     const ids = await playerIds(db, rid, replay.players);
     // Kills name players by nickname, which is unique within one match.
     const players = new Map(replay.players.map((p) => [p.nickname, ids.get(p.userNo)!]));
-    const guilds = await guildIds(db, rid, replay.players.flatMap((p) => p.character?.guildName ?? []));
+    const guilds = await guildIds(
+      db,
+      rid,
+      replay.players.flatMap((p) => p.character?.guildName ?? []),
+    );
 
     const characters = new Map<string, string>();
     for (const p of replay.players) {
@@ -118,26 +131,30 @@ export async function saveReplay(
       characters.set(playerId, character.rows[0].id);
     }
 
-    await insertMany(db, 'private.participation', replay.players.map((p) => {
-      const playerId = players.get(p.nickname)!;
-      return {
-        match_id: matchId,
-        player_id: playerId,
-        team: p.team,
-        class_id: p.classType,
-        skill_branch: p.skillBranch,
-        kills: p.kills,
-        deaths: p.deaths,
-        cc_applied: p.ccApplied,
-        damage_done: p.damageDone,
-        damage_taken: p.damageTaken,
-        recovery: p.recovery,
-        rating: p.rating,
-        class_rank: p.classRank,
-        character_id: characters.get(playerId) ?? null,
-        guild_id: (p.character?.guildName && guilds.get(p.character.guildName)) || null,
-      };
-    }));
+    await insertMany(
+      db,
+      'private.participation',
+      replay.players.map((p) => {
+        const playerId = players.get(p.nickname)!;
+        return {
+          match_id: matchId,
+          player_id: playerId,
+          team: p.team,
+          class_id: p.classType,
+          skill_branch: p.skillBranch,
+          kills: p.kills,
+          deaths: p.deaths,
+          cc_applied: p.ccApplied,
+          damage_done: p.damageDone,
+          damage_taken: p.damageTaken,
+          recovery: p.recovery,
+          rating: p.rating,
+          class_rank: p.classRank,
+          character_id: characters.get(playerId) ?? null,
+          guild_id: (p.character?.guildName && guilds.get(p.character.guildName)) || null,
+        };
+      }),
+    );
     // The answer the match was found with tells the change of the player it was asked for.
     const change: number | null = fetch.api_response?._myVaryRankRating ?? null;
     if (change !== null) {
@@ -148,15 +165,32 @@ export async function saveReplay(
         [matchId, fetch.source_player_id, change],
       );
     }
-    await insertMany(db, 'private.round', replay.rounds.map((r) => ({
-      match_id: matchId, number: r.round, winner_team: r.winnerTeam, start_ms: r.startMs, end_ms: r.endMs,
-    })));
+    await insertMany(
+      db,
+      'private.round',
+      replay.rounds.map((r) => ({
+        match_id: matchId,
+        number: r.round,
+        winner_team: r.winnerTeam,
+        start_ms: r.startMs,
+        end_ms: r.endMs,
+      })),
+    );
     // A log entry that names someone outside the roster is dropped, it must not block the match.
     const logged = replay.kills.filter((k) => players.has(k.killer) && players.has(k.victim));
-    await insertMany(db, 'private.kill', logged.map((k, seq) => ({
-      match_id: matchId, seq, round_number: k.round, at_ms: k.atMs,
-      killer_id: players.get(k.killer), victim_id: players.get(k.victim), code: k.code,
-    })));
+    await insertMany(
+      db,
+      'private.kill',
+      logged.map((k, seq) => ({
+        match_id: matchId,
+        seq,
+        round_number: k.round,
+        at_ms: k.atMs,
+        killer_id: players.get(k.killer),
+        victim_id: players.get(k.victim),
+        code: k.code,
+      })),
+    );
     await db.query(
       `update private.match_fetch set status = 'parsed', attempts = 0, error = null,
          parser_version = $2, replay_path = $3, warnings = $4
@@ -166,7 +200,10 @@ export async function saveReplay(
   });
 }
 
-export async function outdatedReplays(pool: pg.Pool, version: number): Promise<{ region: string; recordNo: string; path: string }[]> {
+export async function outdatedReplays(
+  pool: pg.Pool,
+  version: number,
+): Promise<{ region: string; recordNo: string; path: string }[]> {
   const { rows } = await pool.query(
     `select r.code, m.record_no, f.replay_path
      from private.match_fetch f

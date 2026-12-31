@@ -25,7 +25,11 @@ export async function regionId(db: Db, code: string): Promise<number> {
 }
 
 /** Player ids by account id. A rename updates the nickname of the same row, other rows are left alone. */
-export async function playerIds(db: Db, region: number, players: { userNo: number; nickname: string }[]): Promise<Map<number, string>> {
+export async function playerIds(
+  db: Db,
+  region: number,
+  players: { userNo: number; nickname: string }[],
+): Promise<Map<number, string>> {
   const byUser = new Map(players.map((p) => [p.userNo, p.nickname]));
   const userNos = [...byUser.keys()].sort((a, b) => a - b);
   const { rows } = await db.query(

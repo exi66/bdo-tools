@@ -62,24 +62,42 @@ export async function saveRankList(pool: pg.Pool, region: string, list: RankRow[
   const now = new Date();
   return transaction(pool, async (db) => {
     const rid = await regionId(db, region);
-    const ids = await playerIds(db, rid, list.map((r) => ({ userNo: r._userNo, nickname: r._userNickname })));
+    const ids = await playerIds(
+      db,
+      rid,
+      list.map((r) => ({ userNo: r._userNo, nickname: r._userNickname })),
+    );
 
-    const recordNos = (r: RankRow) => (r._recordList ?? '').split(',').map(Number).filter((n) => n > 0);
+    const recordNos = (r: RankRow) =>
+      (r._recordList ?? '')
+        .split(',')
+        .map(Number)
+        .filter((n) => n > 0);
     // The list has a row per class of a player: place and results are the same in all of them.
-    const ranks = new Map(list.map((r) => [r._userNo, {
-      player_id: ids.get(r._userNo)!,
-      place: r._ranking,
-      wins: r._winCount,
-      draws: r._drawCount,
-      losses: r._loseCount,
-    }]));
-    const classes = new Map(list.map((r) => [`${r._userNo}/${r._classType}/${r._skillBranchType}`, {
-      player_id: ids.get(r._userNo)!,
-      class_id: r._classType,
-      skill_branch: r._skillBranchType,
-      records: recordNos(r).length,
-      last_record: Math.max(0, ...recordNos(r)),
-    }]));
+    const ranks = new Map(
+      list.map((r) => [
+        r._userNo,
+        {
+          player_id: ids.get(r._userNo)!,
+          place: r._ranking,
+          wins: r._winCount,
+          draws: r._drawCount,
+          losses: r._loseCount,
+        },
+      ]),
+    );
+    const classes = new Map(
+      list.map((r) => [
+        `${r._userNo}/${r._classType}/${r._skillBranchType}`,
+        {
+          player_id: ids.get(r._userNo)!,
+          class_id: r._classType,
+          skill_branch: r._skillBranchType,
+          records: recordNos(r).length,
+          last_record: Math.max(0, ...recordNos(r)),
+        },
+      ]),
+    );
     await saveRanks(db, rid, JSON.stringify([...ranks.values()]), now);
     await saveClasses(db, rid, JSON.stringify([...classes.values()]), now);
 

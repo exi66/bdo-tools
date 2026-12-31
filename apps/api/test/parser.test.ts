@@ -26,7 +26,9 @@ for (const dir of cases) {
       const player = replay.players.find((p) => p.nickname === expected._userNickname)!;
       assert.ok(player, expected._userNickname);
       assert.ok(player.userNo > 0);
-      const sample = JSON.parse(readFileSync(join(root, '..', 'examples', `${dir.split(/[\\/]/).at(-2)}-sample.json`), 'utf8')).rankRow;
+      const sample = JSON.parse(
+        readFileSync(join(root, '..', 'examples', `${dir.split(/[\\/]/).at(-2)}-sample.json`), 'utf8'),
+      ).rankRow;
       if (sample._userNickname === player.nickname) assert.equal(player.userNo, sample._userNo);
       assert.equal(player.classType, expected._classType);
       assert.equal(player.skillBranch, expected._skillBranchType);

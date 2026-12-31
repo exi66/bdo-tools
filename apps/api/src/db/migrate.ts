@@ -12,7 +12,9 @@ try {
     'create table if not exists public.migrations (name text primary key, applied_at timestamptz not null default now())',
   );
   const applied = new Set((await client.query('select name from public.migrations')).rows.map((r) => r.name));
-  for (const name of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+  for (const name of readdirSync(dir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()) {
     if (applied.has(name)) continue;
     await client.query('begin');
     await client.query(readFileSync(join(dir, name), 'utf8'));

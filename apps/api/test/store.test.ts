@@ -39,7 +39,10 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
     assert.equal(await store.saveRankList(REGION, list, 1), 0, 'the same list adds nothing');
     const [leader, ...others] = await rows('select * from api.leaderboard where region = $1', [REGION]);
     assert.equal(others.length, 0);
-    assert.deepEqual(leader.classes.map((c: { class_id: number }) => c.class_id), [2, 1]);
+    assert.deepEqual(
+      leader.classes.map((c: { class_id: number }) => c.class_id),
+      [2, 1],
+    );
 
     const batch = (await store.claimBatch(REGION, 10))!;
     assert.deepEqual(batch.recordNos, [RECORD_NO]);
@@ -68,7 +71,10 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
     assert.equal(match.played_at.toISOString(), uploadedAt.toISOString());
     assert.equal(match.season, 'running');
     assert.deepEqual([match.score_team0, match.score_team1, match.winner_team], [3, 1, 0]);
-    const members = await rows('select nickname, won, rating_change from api.match_players where region = $1 order by nickname', [REGION]);
+    const members = await rows(
+      'select nickname, won, rating_change from api.match_players where region = $1 order by nickname',
+      [REGION],
+    );
     assert.equal(members.length, 6);
     assert.deepEqual(members[0], { nickname: 'Ann', won: true, rating_change: 12 });
     assert.equal((await rows('select rating from api.leaderboard where region = $1', [REGION]))[0].rating, 1512);
@@ -79,14 +85,30 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
     assert.deepEqual(unasked, { userNo: '101', recordNos: [RECORD_NO] });
     await store.saveRatingChanges(REGION, unasked.userNo, unasked.recordNos, [{ ...record, _myVaryRankRating: 7 }]);
     assert.equal(await store.nextRatingBatch(REGION, 10), null);
-    assert.equal((await rows('select rating_change from api.match_players where nickname = $1', ['Bob']))[0].rating_change, 7);
+    assert.equal(
+      (await rows('select rating_change from api.match_players where nickname = $1', ['Bob']))[0].rating_change,
+      7,
+    );
 
     // A new place closes the old row and opens another; a class off the list is closed; a rename keeps the player.
     await store.saveRankList(REGION, [{ ...rankRow(100, 'Renamed', 1, null), _ranking: 2 }]);
-    const history = await rows('select nickname, place, valid_to is null as open from api.standings where user_no = 100 order by valid_from');
-    assert.deepEqual(history.map((r) => [r.nickname, r.place, r.open]), [['Renamed', 1, false], ['Renamed', 2, true]]);
-    const classes = await rows('select class_id, valid_to is null as open from api.player_classes where user_no = 100 order by class_id');
-    assert.deepEqual(classes, [{ class_id: 1, open: true }, { class_id: 2, open: false }]);
+    const history = await rows(
+      'select nickname, place, valid_to is null as open from api.standings where user_no = 100 order by valid_from',
+    );
+    assert.deepEqual(
+      history.map((r) => [r.nickname, r.place, r.open]),
+      [
+        ['Renamed', 1, false],
+        ['Renamed', 2, true],
+      ],
+    );
+    const classes = await rows(
+      'select class_id, valid_to is null as open from api.player_classes where user_no = 100 order by class_id',
+    );
+    assert.deepEqual(classes, [
+      { class_id: 1, open: true },
+      { class_id: 2, open: false },
+    ]);
 
     // A season that is over shows the list as it ended.
     await rows(
@@ -102,7 +124,10 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
          where valid_to is not null and player_id in (select id from private.player where user_no = 100)`,
       );
     }
-    const [finished] = await rows(`select place, current, cardinality(class_ids) as classes from api.leaderboard where region = $1 and season = 'over'`, [REGION]);
+    const [finished] = await rows(
+      `select place, current, cardinality(class_ids) as classes from api.leaderboard where region = $1 and season = 'over'`,
+      [REGION],
+    );
     assert.deepEqual(finished, { place: 1, current: false, classes: 1 });
 
     // Every view answers in the shape the site reads. As JSON, which is what PostgREST sends.
