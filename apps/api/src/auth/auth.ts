@@ -30,6 +30,8 @@ export function createAuth(config: AuthConfig, pool: pg.Pool) {
     ...(config.cookieDomain && {
       advanced: { crossSubDomainCookies: { enabled: true, domain: config.cookieDomain } },
     }),
+    // A failed sign-in ends on the site: the root of the API's domain is PostgREST, which cannot show it.
+    onAPIError: { errorURL: config.frontUrl },
     telemetry: { enabled: false },
   });
 }
