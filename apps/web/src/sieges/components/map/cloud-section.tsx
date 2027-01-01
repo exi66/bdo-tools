@@ -10,8 +10,10 @@ interface CloudProps {
 
 /** Foot of the sidebar: sign in, or who is signed in. */
 function CloudAccount({ cloud }: CloudProps) {
-  const { t } = useTranslation();
-  const { user } = cloud;
+  const { t, i18n } = useTranslation();
+  const { user, space } = cloud;
+  const megabytes = (bytes: number) =>
+    (bytes / 1024 / 1024).toLocaleString(i18n.language, { maximumFractionDigits: 1 });
 
   if (!user) {
     return (
@@ -23,7 +25,14 @@ function CloudAccount({ cloud }: CloudProps) {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="mr-auto truncate text-xs text-muted-foreground">{user.name}</span>
+      <div className="mr-auto min-w-0 text-xs text-muted-foreground">
+        <p className="truncate">{user.name}</p>
+        {space && (
+          <p className="tabular-nums">
+            {t('cloud.space', { used: megabytes(space.used), limit: megabytes(space.limit) })}
+          </p>
+        )}
+      </div>
       <Button variant="ghost" size="xs" onClick={() => void cloud.signOut()}>
         {t('cloud.logout')}
       </Button>
@@ -31,24 +40,14 @@ function CloudAccount({ cloud }: CloudProps) {
   );
 }
 
-/** What cloud maps are, for somebody signed in who may not make them. */
+/** For somebody whose cloud space is running out. */
 function CloudNotice() {
   const { t } = useTranslation();
 
   return (
     <Alert>
       <TriangleAlert />
-      <AlertDescription>
-        <p>{t('cloud.experimental')}</p>
-        <ul className="mb-4 list-disc pl-4">
-          {t('cloud.features')
-            .split('\n')
-            .map((feature) => (
-              <li key={feature}>{feature}</li>
-            ))}
-        </ul>
-        <p>{t('cloud.no_access')}</p>
-      </AlertDescription>
+      <AlertDescription>{t('cloud.almost_full')}</AlertDescription>
     </Alert>
   );
 }

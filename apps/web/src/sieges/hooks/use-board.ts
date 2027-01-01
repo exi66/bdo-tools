@@ -37,7 +37,7 @@ export function useBoard() {
   const [storageFailed, setStorageFailed] = useState(false);
   /** Карты открыты в другой вкладке: ждём, пока её закроют. */
   const [otherTab, setOtherTab] = useState(false);
-  const { readOnly, opening, openFailed, syncFailed, openCloud, leaveCloud, setVisibility } = useCloudMap(
+  const { readOnly, opening, openFailed, syncError, openCloud, leaveCloud, setVisibility } = useCloudMap(
     current,
     setCurrent,
   );
@@ -192,7 +192,7 @@ export function useBoard() {
     closeCloud,
     setVisibility,
     openFailed,
-    syncFailed,
+    syncError,
     maps,
     createMap,
     openMap,

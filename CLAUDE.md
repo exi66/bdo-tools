@@ -68,8 +68,8 @@ have every permission. A new part of `/api/admin` must be listed in `ADMIN_AREAS
 ## Siege map
 
 `apps/web/src/sieges` (the former bdo-sieges, client only) with its own messages, loaded on `/sieges` only; its
-server is `apps/api/src/map`. Maps live in the browser (IndexedDB) and, with the permission `maps.create`, on the
-server; followers get changes and the owner's cursor over one WebSocket per map (`map/routes.ts`, `hub.ts`).
+server is `apps/api/src/map`. Maps live in the browser (IndexedDB) and, once signed in, on the server (50 MB a
+user, 500 MB with the permission `maps.extra`); followers get changes and the owner's cursor over one WebSocket per map (`map/routes.ts`, `hub.ts`).
 A shared map's address is `/sieges/map/<id>`, a marker of it `#<id>`. Screenshots are in the database. The tile address is built in (`NEXT_PUBLIC_TILE_URL` at build time).
 The layer «Game borders» reads `public/sieges/borders.json`, made by `nodes.py barriers` of bdo-map-tiles.
 

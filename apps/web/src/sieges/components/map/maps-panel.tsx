@@ -30,6 +30,8 @@ import {
 
 /** From how many other maps there is a search. */
 const SEARCH_FROM = 6;
+/** From which share of the cloud space taken it is warned about. */
+const ALMOST_FULL = 0.9;
 
 interface MapsPanelProps {
   board: ReturnType<typeof useBoard>;
@@ -94,13 +96,12 @@ function MapsPanel({ board, importer, cloud }: MapsPanelProps) {
   };
 
   const actions = (inCloud: boolean): MapAction[] => {
-    const canCreate = !!cloud.user?.canCreate;
+    const signedIn = !!cloud.user;
     return [
-      ...(!inCloud && canCreate
+      ...(!inCloud && signedIn
         ? [{ icon: CloudUpload, label: t('cloud.upload'), run: (id: string) => void cloud.upload(id) }]
         : []),
-      // A copy of one's cloud map is made in the cloud: without the right to, there is no such item.
-      ...(!inCloud || canCreate ? [{ icon: Copy, label: t('maps.copy'), run: copyMap }] : []),
+      { icon: Copy, label: t('maps.copy'), run: copyMap },
       { icon: FileDown, label: t('maps.save_file'), run: (id) => void saveFile(id) },
       {
         icon: Trash2,
@@ -241,7 +242,7 @@ function MapsPanel({ board, importer, cloud }: MapsPanelProps) {
             </Button>
             <ImportButton importer={importer} />
           </div>
-          {cloud.user && !cloud.user.canCreate && (
+          {cloud.space && cloud.space.used >= cloud.space.limit * ALMOST_FULL && (
             <div className="px-2 pb-2">
               <CloudNotice />
             </div>

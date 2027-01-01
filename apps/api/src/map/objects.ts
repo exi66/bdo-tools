@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type pg from 'pg';
 import type { Hub } from './hub.ts';
-import { mapAccess, missing, OBJECTS, type MapEnv } from './model.ts';
+import { mapAccess, missing, OBJECTS, usedBytes, type MapEnv } from './model.ts';
 
 const IMAGES_PER_MARKER = 5;
 const IMAGE_BYTES = 2 * 1024 * 1024;
@@ -14,8 +14,8 @@ const DATA_LENGTH = 200_000;
 const OBJECT_ID = /^[a-z0-9]{15}$/;
 const IMAGE_ID = /^[A-Za-z0-9-]{1,64}$/;
 
-/** Under /:mapId/objects. */
-export function objectRoutes(pool: pg.Pool, hub: Hub) {
+/** Under /:mapId/objects. `spaceOf` is how many bytes the maps of a user may weigh. */
+export function objectRoutes(pool: pg.Pool, hub: Hub, spaceOf: (userId: string) => Promise<number>) {
   const routes = new Hono<MapEnv>();
   const { owned, readable } = mapAccess(pool);
 
@@ -58,9 +58,13 @@ export function objectRoutes(pool: pg.Pool, hub: Hub) {
           return c.json({ error: 'a bad image' }, 400);
       }
 
+      const space = await spaceOf(map.owner);
       const db = await pool.connect();
       try {
         await db.query('begin');
+        // The client sends several objects at once: one user's writes are counted in turn.
+        await db.query('select pg_advisory_xact_lock(hashtext($1))', [map.owner]);
+        const before = await usedBytes(db, map.owner);
         const saved = await db.query(
           `insert into maps.object as o (id, map_id, kind, data, title, body) values ($1, $2, $3, $4, $5, $6)
            on conflict (id) do update
@@ -84,6 +88,12 @@ export function objectRoutes(pool: pg.Pool, hub: Hub) {
         if (count.rows[0].n > IMAGES_PER_MARKER) {
           await db.query('rollback');
           return c.json({ error: 'too many images' }, 400);
+        }
+        // Who is already over (the right was taken away) may still change what does not add weight.
+        const after = await usedBytes(db, map.owner);
+        if (after > space && after > before) {
+          await db.query('rollback');
+          return c.json({ error: 'full' }, 409);
         }
         await db.query('commit');
       } catch (error) {

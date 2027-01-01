@@ -1,7 +1,7 @@
 // What a user may do. A new right is a new slug here; admins give it to a role on the site.
 import type pg from 'pg';
 
-export const PERMISSIONS = ['maps.create', 'links.manage', 'seasons.manage', 'roles.manage', 'umaru.say'] as const;
+export const PERMISSIONS = ['maps.extra', 'links.manage', 'seasons.manage', 'roles.manage', 'umaru.say'] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
 

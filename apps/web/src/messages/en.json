@@ -237,7 +237,7 @@
   },
   "permission": {
     "maps": {
-      "create": "Create siege maps"
+      "extra": "500 MB for siege maps (instead of 50)"
     },
     "links": {
       "manage": "Confirm player links"

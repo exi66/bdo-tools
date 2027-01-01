@@ -4,10 +4,12 @@ import type pg from 'pg';
 import { bodyOf } from '../http.ts';
 import { createHub } from './hub.ts';
 import { liveRoutes } from './live.ts';
-import { MAP, mapAccess, missing, OBJECTS, type MapEnv, type User } from './model.ts';
+import { MAP, mapAccess, missing, OBJECTS, usedBytes, type MapEnv, type User } from './model.ts';
 import { objectRoutes } from './objects.ts';
 
 const MAPS_PER_USER = 10;
+const SPACE = 50 * 1024 * 1024;
+const EXTRA_SPACE = 10 * SPACE;
 
 const randomId = () => {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -16,12 +18,13 @@ const randomId = () => {
 
 interface Access {
   userOf: (headers: Headers) => Promise<User | null>;
-  /** Whether the user may keep maps here. */
-  mayCreate: (userId: string) => Promise<boolean>;
+  /** Whether the user has the right to more space than everybody. */
+  hasExtraSpace: (userId: string) => Promise<boolean>;
 }
 
-export function mapRoutes(pool: pg.Pool, frontUrl: string, { userOf, mayCreate }: Access) {
+export function mapRoutes(pool: pg.Pool, frontUrl: string, { userOf, hasExtraSpace }: Access) {
   const hub = createHub();
+  const spaceOf = async (userId: string) => ((await hasExtraSpace(userId)) ? EXTRA_SPACE : SPACE);
   const routes = new Hono<MapEnv>();
 
   routes.use('*', async (c, next) => {
@@ -39,7 +42,11 @@ export function mapRoutes(pool: pg.Pool, frontUrl: string, { userOf, mayCreate }
   routes.get('/', async (c) => {
     const user = c.get('user');
     if (!user) return c.json({ error: 'not signed in' }, 401);
-    return c.json({ maps: (await pool.query(`${MAP} where owner = $1 order by created_at`, [user.id])).rows });
+    return c.json({
+      maps: (await pool.query(`${MAP} where owner = $1 order by created_at`, [user.id])).rows,
+      used: await usedBytes(pool, user.id),
+      limit: await spaceOf(user.id),
+    });
   });
 
   routes.post('/', async (c) => {
@@ -47,7 +54,6 @@ export function mapRoutes(pool: pg.Pool, frontUrl: string, { userOf, mayCreate }
     const body = await bodyOf(c.req.raw);
     const title = typeof body.title === 'string' ? body.title : '';
     if (title.length > 100) return c.json({ error: 'the title is too long' }, 400);
-    if (!(await mayCreate(user.id))) return c.json({ error: 'not allowed' }, 403);
     const { rows } = await pool.query('select count(*)::int as maps from maps.map where owner = $1', [user.id]);
     if (rows[0].maps >= MAPS_PER_USER) return c.json({ error: 'limit' }, 409);
     const id = randomId();
@@ -91,7 +97,7 @@ export function mapRoutes(pool: pg.Pool, frontUrl: string, { userOf, mayCreate }
   });
 
   // The guard above holds for these too.
-  routes.route('/', objectRoutes(pool, hub));
+  routes.route('/', objectRoutes(pool, hub, spaceOf));
   routes.route('/', liveRoutes(pool, hub, frontUrl));
 
   return routes;

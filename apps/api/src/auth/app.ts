@@ -53,7 +53,7 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth, 
     '/api/maps',
     mapRoutes(pool, config.frontUrl, {
       userOf: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
-      mayCreate: async (userId) => (await permissions(userId)).includes('maps.create'),
+      hasExtraSpace: async (userId) => (await permissions(userId)).includes('maps.extra'),
     }),
   );
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));

@@ -132,8 +132,8 @@ function SiegeMap({ isHelpOpen, onHelpOpenChange }: SiegeMapProps) {
   useErrorToast(
     board.storageFailed
       ? t('storage_failed')
-      : board.syncFailed
-        ? t('cloud.sync_failed')
+      : board.syncError
+        ? t(board.syncError)
         : board.openFailed
           ? t('cloud.open_failed')
           : null,

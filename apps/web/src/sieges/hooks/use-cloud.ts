@@ -13,6 +13,7 @@ import {
   setVisibility,
   uploadMap,
   type CloudMap,
+  type Space,
   type Visibility,
 } from '@/sieges/app/cloud/maps';
 import { closeAll, closeWriter, flushAll, flushWriter } from '@/sieges/app/cloud/writer';
@@ -23,6 +24,7 @@ export type CloudError =
   | 'cloud.list_error'
   | 'cloud.upload_error'
   | 'cloud.limit'
+  | 'cloud.full'
   | 'cloud.error'
   | 'cloud.copy_error'
   | 'cloud.image_error'
@@ -31,13 +33,15 @@ export type CloudError =
 /** Почему не вышло перенести или скопировать: известные причины называем. */
 function reason(error: unknown, otherwise: CloudError): CloudError {
   if (error instanceof MissingImageError) return 'cloud.image_error';
-  return error instanceof RequestError && error.code === 'limit' ? 'cloud.limit' : otherwise;
+  const code = error instanceof RequestError ? error.code : '';
+  return code === 'limit' || code === 'full' ? `cloud.${code}` : otherwise;
 }
 
 /** Всё, что панель «Мои карты» делает с сервером. */
 export function useCloud(board: ReturnType<typeof useBoard>) {
   const user = useAuth();
   const [maps, setMaps] = useState<CloudMap[]>([]);
+  const [space, setSpace] = useState<Space | null>(null);
   const [busy, setBusy] = useState<'loading.upload' | 'loading.copy' | null>(null);
   const [error, setError] = useState<CloudError | null>(null);
   // Загрузка долгая: после неё нужна доска, какой она стала, а не какой была при щелчке.
@@ -61,7 +65,9 @@ export function useCloud(board: ReturnType<typeof useBoard>) {
     const id = currentUser()?.id;
     if (!id) return setMaps([]);
     try {
-      setMaps(await listMaps());
+      const list = await listMaps();
+      setMaps(list.maps);
+      setSpace(list.space);
     } catch {
       setError('cloud.list_error');
     }
@@ -79,6 +85,7 @@ export function useCloud(board: ReturnType<typeof useBoard>) {
   return {
     user,
     maps: user ? maps : [],
+    space: user ? space : null,
     busy,
     error,
     refresh,
@@ -157,6 +164,8 @@ export function useCloud(board: ReturnType<typeof useBoard>) {
         await dropUnsent(id).catch(() => {});
         if (id === board.mapId) latest.current.closeCloud();
         await deleteMap(id);
+        // Место освободилось: не влезшее в другие карты можно дописать.
+        await flushAll();
         await refresh();
       }),
     link: mapLink,

@@ -56,14 +56,13 @@ test('maps are the owner’s to change and, by link, anybody’s to watch', { sk
       return form;
     };
 
-    assert.equal((await call('kim', 'POST', '/api/maps', { title: 'one' })).status, 403);
     assert.deepEqual(Permission.options, [...PERMISSIONS]);
     const me = async (user: string) => Me.parse(await (await call(user, 'GET', '/api/me')).json()).permissions;
     assert.deepEqual(await me('chief'), [...PERMISSIONS]);
     assert.equal((await call('kim', 'PUT', '/api/admin/users/kim/roles/cartographer')).status, 403);
     assert.equal((await call('chief', 'PUT', '/api/admin/users/kim/roles/cartographer')).status, 204);
     assert.equal((await call('chief', 'PUT', '/api/admin/users/kim/roles/nothing')).status, 404);
-    assert.deepEqual(await me('kim'), ['maps.create']);
+    assert.deepEqual(await me('kim'), ['maps.extra']);
 
     // A role opens its own part of the admin API and no other.
     const judge = { name: 'Judge', permissions: ['links.manage'] };
@@ -97,6 +96,29 @@ test('maps are the owner’s to change and, by link, anybody’s to watch', { sk
       images: string[];
     };
     assert.deepEqual(changed.images, ['img2']);
+
+    // Everybody has 50 MB for their maps, the cartographer ten times that.
+    const space = async (user: string) =>
+      (await (await call(user, 'GET', '/api/maps')).json()) as { used: number; limit: number };
+    assert.equal((await space('lee')).limit, 50 * 1024 * 1024);
+    assert.equal((await space('kim')).limit, 500 * 1024 * 1024);
+    assert.ok((await space('kim')).used > 10);
+    const own = (await (await call('lee', 'POST', '/api/maps', {})).json()) as { id: string };
+    const heavy = `/api/maps/${own.id}/objects/bbbbbbbbbbbbbbb`;
+    await pool.query(
+      `insert into maps.object (id, map_id, kind, data) values ('ccccccccccccccc', $1, 'marker', '{}')`,
+      [own.id],
+    );
+    await pool.query(
+      `insert into maps.image (object_id, id, type, bytes)
+       values ('ccccccccccccccc', 'big', 'image/png', convert_to(repeat('a', 50 * 1024 * 1024), 'UTF8'))`,
+    );
+    const refused = await call('lee', 'PUT', heavy, object(['one']));
+    assert.equal(refused.status, 409);
+    assert.deepEqual(await refused.json(), { error: 'full' });
+    // What adds no weight still goes through.
+    assert.equal((await call('lee', 'DELETE', `/api/maps/${own.id}/objects/ccccccccccccccc`)).status, 204);
+    assert.equal((await call('lee', 'PUT', heavy, object(['one']))).status, 200);
 
     // Private: nobody else, not even that it exists.
     for (const user of ['', 'lee']) assert.equal((await call(user, 'GET', map)).status, 404);

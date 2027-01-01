@@ -35,3 +35,15 @@ export function mapAccess(pool: pg.Pool) {
 }
 
 export const missing = (c: Context<MapEnv>) => c.json({ error: 'no such map' }, 404);
+
+/** What the maps of a user weigh: the screenshots and the text of their objects. */
+export async function usedBytes(db: pg.Pool | pg.PoolClient, owner: string): Promise<number> {
+  const { rows } = await db.query(
+    `select coalesce(sum(octet_length(o.data::text) + octet_length(o.title) + octet_length(o.body)
+              + coalesce((select sum(octet_length(i.bytes)) from maps.image i where i.object_id = o.id), 0)), 0)::float8
+              as used
+     from maps.map m join maps.object o on o.map_id = m.id where m.owner = $1`,
+    [owner],
+  );
+  return rows[0].used;
+}

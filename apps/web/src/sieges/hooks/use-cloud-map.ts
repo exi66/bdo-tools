@@ -5,7 +5,7 @@ import type { Current } from '@/sieges/hooks/use-board';
 import { authReady, currentUser } from '@/sieges/app/cloud/client';
 import { readMap, type Visibility } from '@/sieges/app/cloud/maps';
 import { watchMap } from '@/sieges/app/cloud/watch';
-import { flushWriter, getWriter, hasUnsaved, openWriter } from '@/sieges/app/cloud/writer';
+import { flushWriter, getWriter, hasUnsaved, openWriter, type SyncError } from '@/sieges/app/cloud/writer';
 import { useAuth } from '@/sieges/hooks/use-auth';
 import { readUnsent } from '@/sieges/app/outbox';
 import { createHistory } from '@/sieges/map/history';
@@ -41,7 +41,7 @@ export function useCloudMap(current: Current | null, setCurrent: Dispatch<SetSta
   const [opening, setOpening] = useState(false);
   const [openFailed, setOpenFailed] = useState(false);
   /** Изменения не доходят до сервера. */
-  const [syncFailed, setSyncFailed] = useState(false);
+  const [syncError, setSyncError] = useState<SyncError | null>(null);
   const request = useRef(0);
   /** Чужую карту можно только смотреть. */
   const readOnly = !!current?.cloud && current.cloud.owner !== user?.id;
@@ -53,8 +53,9 @@ export function useCloudMap(current: Current | null, setCurrent: Dispatch<SetSta
       setOpening(true);
       setOpenFailed(false);
       try {
-        // Иначе прочитали бы карту без своих последних правок.
-        if (!(await flushWriter(id))) throw new Error('unsaved changes');
+        // Иначе прочитали бы карту без своих последних правок. Не влезшее по месту лежит в браузере и вернётся
+        // на экран: карту открываем, чтобы было где удалить лишнее.
+        if (!(await flushWriter(id)) && !getWriter(id)?.full) throw new Error('unsaved changes');
         await authReady();
         const map = await readMap(id);
         if (started !== request.current) return true;
@@ -63,7 +64,7 @@ export function useCloudMap(current: Current | null, setCurrent: Dispatch<SetSta
           // Не дошедшее в прошлый раз накладывается на то, что на сервере сейчас, и отправляется.
           const unsent = await readUnsent(id).catch(() => undefined);
           if (started !== request.current) return true;
-          const writer = openWriter(id, shown, map.stamps, setSyncFailed);
+          const writer = openWriter(id, shown, map.stamps, setSyncError);
           if (unsent) {
             shown = {
               title: unsent.title === unsent.baseTitle ? map.title : unsent.title,
@@ -72,7 +73,7 @@ export function useCloudMap(current: Current | null, setCurrent: Dispatch<SetSta
             writer.want(shown);
           }
         }
-        setSyncFailed(false);
+        setSyncError(null);
         setCurrent({
           id,
           title: shown.title,
@@ -97,7 +98,7 @@ export function useCloudMap(current: Current | null, setCurrent: Dispatch<SetSta
   const leaveCloud = useCallback((shownId: string) => {
     request.current++;
     setOpening(false);
-    setSyncFailed(false);
+    setSyncError(null);
     writeStored(CLOUD_KEY, null);
     dropLink(shownId);
   }, []);
@@ -156,5 +157,5 @@ export function useCloudMap(current: Current | null, setCurrent: Dispatch<SetSta
   const setVisibility = (visibility: Visibility) =>
     setCurrent((c) => (c?.cloud ? { ...c, cloud: { ...c.cloud, visibility } } : c));
 
-  return { readOnly, opening, openFailed, syncFailed, openCloud, leaveCloud, setVisibility };
+  return { readOnly, opening, openFailed, syncError, openCloud, leaveCloud, setVisibility };
 }

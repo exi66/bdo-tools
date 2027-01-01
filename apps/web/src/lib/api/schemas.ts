@@ -127,7 +127,7 @@ export const Link = z.object({
 });
 
 /** What a user may do: the slugs of apps/api/src/auth/permissions.ts. */
-export const Permission = z.enum(['maps.create', 'links.manage', 'seasons.manage', 'roles.manage', 'umaru.say']);
+export const Permission = z.enum(['maps.extra', 'links.manage', 'seasons.manage', 'roles.manage', 'umaru.say']);
 
 export const Me = z.object({
   user: z.object({ id: z.string(), name: z.string(), image: z.string().nullable() }),

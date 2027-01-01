@@ -5,6 +5,7 @@ import type { Board, Drawing, UserMarker } from '@/sieges/types/map';
 const server = vi.hoisted(() => ({
   calls: [] as string[],
   fail: new Set<string>(),
+  full: new Set<string>(),
   records: [] as Record<string, unknown>[],
   reads: 0,
   emit: (() => {}) as (event: string, data?: unknown) => void,
@@ -33,6 +34,7 @@ vi.mock('@/sieges/app/cloud/client', () => ({
       : `${{ POST: 'create', PUT: 'update', DELETE: 'delete' }[method]} map ${map ?? ''}`.trim();
     server.calls.push(call);
     if (server.fail.has(call)) throw new Error(call);
+    if (server.full.has(call)) throw Object.assign(new Error(call), { code: 'full' });
     return { id: object ?? map ?? 'newmap', images: [] };
   },
 }));
@@ -80,6 +82,7 @@ beforeEach(async () => {
   await closeAll();
   server.calls.length = 0;
   server.fail.clear();
+  server.full.clear();
   server.records = [];
   server.reads = 0;
   outbox.clear();
@@ -97,7 +100,7 @@ describe('cloud writer', () => {
   });
 
   it('stays unsaved after a failure and then retries only what failed', async () => {
-    const failed: boolean[] = [];
+    const failed: (string | null)[] = [];
     const writer = openWriter('map', { title: 'T', board }, new Map(), (value) => failed.push(value));
     server.fail.add('put object d');
     writer.want({ title: 'New', board: { ...board, markers: [...board.markers, marker('d')] } });
@@ -107,7 +110,33 @@ describe('cloud writer', () => {
     server.calls.length = 0;
     expect(await flushWriter('map')).toBe(true);
     expect(server.calls).toEqual(['put object d']);
-    expect(failed).toEqual([true, false]);
+    expect(failed).toEqual(['cloud.sync_failed', null]);
+  });
+
+  it('waits for the next edit when there is no room, and keeps what did not fit', async () => {
+    vi.useFakeTimers();
+    try {
+      const errors: (string | null)[] = [];
+      const writer = openWriter('map', { title: 'T', board }, new Map(), (error) => errors.push(error));
+      server.full.add('put object d');
+      const added = { ...board, markers: [...board.markers, marker('d')] };
+      writer.want({ title: 'T', board: added });
+      expect(await flushWriter('map')).toBe(false);
+      expect(writer.full).toBe(true);
+      expect(outbox.has('map')).toBe(true);
+
+      server.calls.length = 0;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(server.calls).toEqual([]);
+
+      server.full.clear();
+      writer.want({ title: 'T', board: { ...added, markers: added.markers.slice(1) } });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(server.calls.sort()).toEqual(['delete object a', 'put object d']);
+      expect(errors).toEqual(['cloud.full', null]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -17,10 +17,18 @@ export const mapSchema = z.object({
 export type CloudMap = z.infer<typeof mapSchema>;
 export type Visibility = CloudMap['visibility'];
 
+const listSchema = z.object({ maps: z.array(z.unknown()), used: z.number(), limit: z.number() });
+
+/** Bytes taken by the user's maps and how many they may take. */
+export interface Space {
+  used: number;
+  limit: number;
+}
+
 /** The maps of the signed-in user. */
-export async function listMaps(): Promise<CloudMap[]> {
-  const { maps } = z.object({ maps: z.array(z.unknown()) }).parse(await request('/api/maps'));
-  return maps.flatMap((map) => mapSchema.safeParse(map).data ?? []);
+export async function listMaps(): Promise<{ maps: CloudMap[]; space: Space }> {
+  const { maps, ...space } = listSchema.parse(await request('/api/maps'));
+  return { maps: maps.flatMap((map) => mapSchema.safeParse(map).data ?? []), space };
 }
 
 export async function readMap(id: string): Promise<CloudMap & { board: Board; stamps: Map<string, string> }> {

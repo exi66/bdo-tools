@@ -47,8 +47,6 @@ export const json = (method: string, body: unknown): RequestInit => ({
 export interface User {
   id: string;
   name: string;
-  /** The right to create maps, given by an admin. */
-  canCreate: boolean;
   image: string | null;
 }
 
@@ -68,14 +66,13 @@ function setUser(next: User | null) {
   for (const listener of listeners) listener();
 }
 
-/** Asks who is signed in and whether they may still create maps. */
+/** Asks who is signed in. */
 export async function refreshAuth() {
   asked = call(api, '/api/me').then(
     async (response) => {
       if (response.status === 401) return setUser(null);
       if (!response.ok) return;
-      const { user, permissions } = Me.parse(await response.json());
-      setUser({ ...user, canCreate: permissions.includes('maps.create') });
+      setUser(Me.parse(await response.json()).user);
     },
     // Unreachable: what is known stays.
     () => {},

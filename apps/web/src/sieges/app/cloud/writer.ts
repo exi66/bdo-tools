@@ -14,6 +14,11 @@ const DELAY = 500;
 const RETRY = 5000;
 
 const isGone = (error: unknown) => (error as { status?: number }).status === 404;
+/** Не хватает места: повторять бесполезно, пока что-нибудь не удалят. */
+const isFull = (error: unknown) => (error as { code?: string }).code === 'full';
+
+/** Почему изменения не дошли; значение — ключ сообщения. */
+export type SyncError = 'cloud.sync_failed' | 'cloud.full';
 
 /**
  * Дописывает на сервер изменения своей карты: сравнивает то, что там лежит, с тем, что на экране, и шлёт только
@@ -30,6 +35,8 @@ class CloudWriter {
   private running: Promise<void> | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private stopped = false;
+  /** Последняя запись не прошла только из-за места. */
+  full = false;
   /** Когда объект в последний раз менялся на сервере, насколько мы знаем; пустой ключ — сама карта. */
   private readonly seen: Map<string, string>;
   private readonly sending = new Set<string>();
@@ -37,9 +44,14 @@ class CloudWriter {
   private writes = 0;
   private readonly written = new Map<string, number>();
   private readonly mapId: string;
-  private readonly onStatus: (failed: boolean) => void;
+  private readonly onStatus: (error: SyncError | null) => void;
 
-  constructor(mapId: string, initial: MapState, stamps: Map<string, string>, onStatus: (failed: boolean) => void) {
+  constructor(
+    mapId: string,
+    initial: MapState,
+    stamps: Map<string, string>,
+    onStatus: (error: SyncError | null) => void,
+  ) {
     this.seen = new Map(stamps);
     this.mapId = mapId;
     this.onStatus = onStatus;
@@ -142,12 +154,14 @@ class CloudWriter {
   private async write() {
     while (this.pending && !this.stopped) {
       this.pending = false;
-      const failed = await this.apply(this.wanted);
+      const error = await this.apply(this.wanted);
+      this.full = error === 'cloud.full';
       if (!this.stopped) this.keep();
-      this.onStatus(failed);
-      if (failed) {
+      this.onStatus(error);
+      if (error) {
         this.pending = true;
-        if (!this.stopped) {
+        // Без места ждём следующей правки: она может как раз что-то удалить.
+        if (!this.stopped && !this.full) {
           this.clearTimer();
           this.timer = setTimeout(() => void this.flush(), RETRY);
         }
@@ -156,16 +170,18 @@ class CloudWriter {
     }
   }
 
-  /** `true`, если что-то записать не вышло. Записанное запоминается по одному, повтор шлёт только остальное. */
+  /** Почему что-то не записалось. Записанное запоминается по одному, повтор шлёт только остальное. */
   private async apply({ title, board }: MapState) {
-    let failed = false;
+    let failure: SyncError | null = null;
     const attempt = async (write: () => Promise<unknown>, done: () => void) => {
       if (this.stopped) return;
       try {
         await write();
         done();
-      } catch {
-        failed = true;
+      } catch (error) {
+        // Прочие сбои важнее: после них запись повторяется.
+        if (!isFull(error)) failure = 'cloud.sync_failed';
+        else failure ??= 'cloud.full';
       }
     };
 
@@ -217,7 +233,7 @@ class CloudWriter {
     );
     // Фигуры по одной: порядок создания — это порядок наложения.
     for (const entry of changed.filter(([, item]) => item.kind === 'drawing')) await save(entry);
-    return failed;
+    return failure as SyncError | null;
   }
 }
 
@@ -228,7 +244,7 @@ export function openWriter(
   mapId: string,
   initial: MapState,
   stamps: Map<string, string>,
-  onStatus: (failed: boolean) => void,
+  onStatus: (error: SyncError | null) => void,
 ) {
   const writer = new CloudWriter(mapId, initial, stamps, onStatus);
   writers.set(mapId, writer);
