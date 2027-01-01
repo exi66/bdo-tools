@@ -1,9 +1,10 @@
 import { useErrorToast } from '@/sieges/hooks/use-error-toast';
 import 'leaflet/dist/leaflet.css';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FolderOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useSidebar } from '@/components/ui/sidebar';
 import { MapContainer, TileLayer } from 'react-leaflet';
 import L from 'leaflet';
 import { z } from 'zod';
@@ -44,7 +45,7 @@ import { DrawToolbar } from '@/sieges/components/map/draw-toolbar';
 import { TextEditor } from '@/sieges/components/map/text-editor';
 import { LayersMenu } from '@/sieges/components/map/layers-menu';
 import { ZoomButtons } from '@/sieges/components/map/zoom-buttons';
-import { MapsDialog } from '@/sieges/components/map/maps-dialog';
+import { MapsPanel } from '@/sieges/components/map/maps-panel';
 import { MapDrop } from '@/sieges/components/map/map-drop';
 import { MapImport } from '@/sieges/components/map/map-import';
 import { HotkeysDialog } from '@/sieges/components/hotkeys-dialog';
@@ -57,14 +58,23 @@ interface SiegeMapProps {
   /** Окно с клавишами; показывает только доступные сейчас. */
   isHelpOpen: boolean;
   onHelpOpenChange: (open: boolean) => void;
-  /** Окно «Мои карты»; открывается кнопкой в шапке. */
-  isMapsOpen: boolean;
-  onMapsOpenChange: (open: boolean) => void;
 }
 
-function SiegeMap({ isHelpOpen, onHelpOpenChange, isMapsOpen, onMapsOpenChange }: SiegeMapProps) {
+function SiegeMap({ isHelpOpen, onHelpOpenChange }: SiegeMapProps) {
+  const sidebar = useSidebar();
+  const isMapsOpen = sidebar.isMobile ? sidebar.openMobile : sidebar.open;
   const { t } = useTranslation();
   const [map, setMap] = useState<L.Map | null>(null);
+  // Leaflet redraws vectors only when a drag ends: a screen of spare on every side keeps the shading of a region and
+  // the drawings from being cut off meanwhile.
+  const [renderer] = useState(() => L.svg({ padding: 1 }));
+  // The sidebar takes a part of the width from the map, and Leaflet only watches the window.
+  useEffect(() => {
+    if (!map) return;
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
   const board = useBoard();
   const { markers, drawings, addMarker, updateMarker, undo, redo } = board;
   const tools = useDrawTools({ undo, redo });
@@ -111,7 +121,6 @@ function SiegeMap({ isHelpOpen, onHelpOpenChange, isMapsOpen, onMapsOpenChange }
   const importer = useMapImport(board, () => {
     markerPopup.close();
     setTextDraft(null);
-    onMapsOpenChange(false);
   });
 
   useErrorToast(
@@ -127,135 +136,144 @@ function SiegeMap({ isHelpOpen, onHelpOpenChange, isMapsOpen, onMapsOpenChange }
 
   return (
     <>
-      {/* isolate: z-index слоёв Leaflet не должен перекрывать панели и диалоги. */}
-      <div className="absolute inset-0 isolate" inert={!!stream}>
-        <MapContainer
-          ref={setMap}
-          zoomControl={false}
-          attributionControl={false}
-          crs={L.CRS.Simple}
-          center={DEFAULT_CENTER}
-          zoom={DEFAULT_ZOOM}
-          minZoom={MIN_ZOOM}
-          maxZoom={MAX_ZOOM}
-          maxBounds={MAX_BOUNDS}
-          maxBoundsViscosity={1.0}
-          doubleClickZoom={false}
-          className="h-full w-full"
-        >
-          <DrawingLayer drawings={drawings} />
-          {activeTool && (
-            <DrawInput
-              key={activeTool}
-              tool={activeTool}
-              color={color}
-              size={size}
-              board={board}
-              onDraw={board.addDrawing}
-              onErase={board.remove}
-              onText={(at, screen) => {
-                if (!textDraft) setTyped('');
-                setTextDraft((draft) => draft ?? { at, screen });
-              }}
-              onStamp={(at) => addMarker({ ...stamp, position: place({ lat: at[0], lng: at[1] }), draggable: true })}
+      <div className="relative isolate min-h-0 min-w-0 flex-1">
+        {/* isolate: z-index слоёв Leaflet не должен перекрывать панели и диалоги. */}
+        <div className="absolute inset-0 isolate" inert={!!stream}>
+          <MapContainer
+            ref={setMap}
+            renderer={renderer}
+            zoomControl={false}
+            attributionControl={false}
+            crs={L.CRS.Simple}
+            center={DEFAULT_CENTER}
+            zoom={DEFAULT_ZOOM}
+            minZoom={MIN_ZOOM}
+            maxZoom={MAX_ZOOM}
+            maxBounds={MAX_BOUNDS}
+            maxBoundsViscosity={1.0}
+            doubleClickZoom={false}
+            className="h-full w-full"
+          >
+            <DrawingLayer drawings={drawings} />
+            {activeTool && (
+              <DrawInput
+                key={activeTool}
+                tool={activeTool}
+                color={color}
+                size={size}
+                board={board}
+                onDraw={board.addDrawing}
+                onErase={board.remove}
+                onText={(at, screen) => {
+                  if (!textDraft) setTyped('');
+                  setTextDraft((draft) => draft ?? { at, screen });
+                }}
+                onStamp={(at) => addMarker({ ...stamp, position: place({ lat: at[0], lng: at[1] }), draggable: true })}
+              />
+            )}
+            {shownLayers.nodeRegions && <RegionHighlightLayer nodes={nodes} selectedNodeId={shownNodeId} />}
+            {shownLayers.nodes && (
+              <NodeMarkersLayer nodes={nodes} createIcon={nodeIcon} onNodeClick={handleNodeClick} />
+            )}
+            {shownLayers.siegeRegions && (
+              <RegionHighlightLayer nodes={siegeNodes} selectedNodeId={shownNodeId} dashed />
+            )}
+            {shownLayers.siegeNodes && (
+              <NodeMarkersLayer nodes={siegeNodes} createIcon={castleIcon} onNodeClick={handleNodeClick} />
+            )}
+            {author && <AuthorLayer author={author} color={color} size={size} />}
+            <UserMarkersLayer
+              markers={markers}
+              readOnly={readOnly}
+              edited={
+                author?.object
+                  ? { id: author.object, editor: { name: author.user.name, color: userColor(author.user.id) } }
+                  : undefined
+              }
+              openedId={shownPopup?.id ?? null}
+              onOpenCard={(id) => markerPopup.toggle({ id, kind: 'card' })}
+              onOpenEditor={(id) => markerPopup.toggle({ id, kind: 'editor' })}
+              onMove={(id, position) => updateMarker(id, { position: place(position) })}
             />
-          )}
-          {shownLayers.nodeRegions && <RegionHighlightLayer nodes={nodes} selectedNodeId={shownNodeId} />}
-          {shownLayers.nodes && <NodeMarkersLayer nodes={nodes} createIcon={nodeIcon} onNodeClick={handleNodeClick} />}
-          {shownLayers.siegeRegions && <RegionHighlightLayer nodes={siegeNodes} selectedNodeId={shownNodeId} dashed />}
-          {shownLayers.siegeNodes && (
-            <NodeMarkersLayer nodes={siegeNodes} createIcon={castleIcon} onNodeClick={handleNodeClick} />
-          )}
-          {author && <AuthorLayer author={author} color={color} size={size} />}
-          <UserMarkersLayer
-            markers={markers}
+            {shownLayers.buildGrid && <BuildGridLayer area={selectedArea} />}
+            {shownPopup && shownMarker && !activeTool && (
+              <MarkerWindow
+                marker={shownMarker}
+                kind={shownPopup.kind}
+                board={board}
+                onOpenCard={() => markerPopup.open({ id: shownMarker.id, kind: 'card' })}
+                onClose={markerPopup.close}
+                stream={stream ? { image: stream.image ?? null, stop: follow.stop } : undefined}
+                onZoom={setZoomed}
+              />
+            )}
+            <TileLayer
+              noWrap
+              bounds={TILE_BOUNDS}
+              url={githubTiles ? GITHUB_TILE_URL : TILE_URL}
+              maxNativeZoom={TILE_NATIVE_ZOOM}
+            />
+          </MapContainer>
+        </div>
+
+        {/* Снизу по центру; настройки инструмента раскрываются над самой панелью. */}
+        <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 flex flex-col-reverse items-center gap-1">
+          <DrawToolbar
+            tool={tool}
+            onTool={selectTool}
+            color={color}
+            onColor={tools.setColor}
+            size={size}
+            onSize={tools.setSize}
+            stamp={stamp}
+            onStamp={tools.setStamp}
             readOnly={readOnly}
-            edited={
-              author?.object
-                ? { id: author.object, editor: { name: author.user.name, color: userColor(author.user.id) } }
-                : undefined
-            }
-            openedId={shownPopup?.id ?? null}
-            onOpenCard={(id) => markerPopup.toggle({ id, kind: 'card' })}
-            onOpenEditor={(id) => markerPopup.toggle({ id, kind: 'editor' })}
-            onMove={(id, position) => updateMarker(id, { position: place(position) })}
+            canUndo={board.canUndo}
+            canRedo={board.canRedo}
+            onUndo={undo}
+            onRedo={redo}
+            onClear={() => setIsClearing(true)}
+            onHelp={() => onHelpOpenChange(true)}
+          >
+            {readOnly && sharedId && <FollowButton following={follow.following} onToggle={follow.toggle} />}
+            {!stream && (
+              <LayersMenu
+                visibility={layers}
+                onLayerToggle={setLayerVisible}
+                snap={snap}
+                onSnapToggle={setSnap}
+                githubTiles={githubTiles}
+                onGithubTilesToggle={setGithubTiles}
+              />
+            )}
+          </DrawToolbar>
+        </div>
+        {textDraft && !readOnly && (
+          <TextEditor
+            draft={textDraft}
+            color={color}
+            size={size}
+            onType={setTyped}
+            onCancel={() => setTextDraft(null)}
+            onSubmit={(text) => {
+              board.addDrawing({ type: 'text', color, size, points: [textDraft.at], text });
+              setTextDraft(null);
+            }}
           />
-          {shownLayers.buildGrid && <BuildGridLayer area={selectedArea} />}
-          {shownPopup && shownMarker && !activeTool && (
-            <MarkerWindow
-              marker={shownMarker}
-              kind={shownPopup.kind}
-              board={board}
-              onOpenCard={() => markerPopup.open({ id: shownMarker.id, kind: 'card' })}
-              onClose={markerPopup.close}
-              stream={stream ? { image: stream.image ?? null, stop: follow.stop } : undefined}
-              onZoom={setZoomed}
-            />
-          )}
-          <TileLayer
-            noWrap
-            bounds={TILE_BOUNDS}
-            url={githubTiles ? GITHUB_TILE_URL : TILE_URL}
-            maxNativeZoom={TILE_NATIVE_ZOOM}
-          />
-        </MapContainer>
-      </div>
+        )}
 
-      {/* Снизу по центру; настройки инструмента раскрываются над самой панелью. */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 flex flex-col-reverse items-center gap-1">
-        <DrawToolbar
-          tool={tool}
-          onTool={selectTool}
-          color={color}
-          onColor={tools.setColor}
-          size={size}
-          onSize={tools.setSize}
-          stamp={stamp}
-          onStamp={tools.setStamp}
-          readOnly={readOnly}
-          canUndo={board.canUndo}
-          canRedo={board.canRedo}
-          onUndo={undo}
-          onRedo={redo}
-          onClear={() => setIsClearing(true)}
-          onHelp={() => onHelpOpenChange(true)}
-        >
-          {readOnly && sharedId && <FollowButton following={follow.following} onToggle={follow.toggle} />}
-          {!stream && (
-            <LayersMenu
-              visibility={layers}
-              onLayerToggle={setLayerVisible}
-              snap={snap}
-              onSnapToggle={setSnap}
-              githubTiles={githubTiles}
-              onGithubTilesToggle={setGithubTiles}
-            />
-          )}
-        </DrawToolbar>
+        {map && <ZoomButtons map={map} disabled={!!stream} />}
+        {!isMapsOpen && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="absolute top-2.5 right-2.5 z-10 bg-popover/90 shadow backdrop-blur"
+            onClick={sidebar.toggleSidebar}
+          >
+            <FolderOpen /> {t('maps.title')}
+          </Button>
+        )}
       </div>
-      {textDraft && !readOnly && (
-        <TextEditor
-          draft={textDraft}
-          color={color}
-          size={size}
-          onType={setTyped}
-          onCancel={() => setTextDraft(null)}
-          onSubmit={(text) => {
-            board.addDrawing({ type: 'text', color, size, points: [textDraft.at], text });
-            setTextDraft(null);
-          }}
-        />
-      )}
-
-      {map && <ZoomButtons map={map} disabled={!!stream} />}
-      <Button
-        variant="outline"
-        size="sm"
-        className="absolute top-2.5 right-2.5 z-10 bg-popover/90 shadow backdrop-blur"
-        onClick={() => onMapsOpenChange(true)}
-      >
-        <FolderOpen /> {t('maps.title')}
-      </Button>
 
       {(!board.mapId || board.opening) && <Loader label={t(board.otherTab ? 'loading.other_tab' : 'loading.maps')} />}
       <HotkeysDialog
@@ -275,14 +293,7 @@ function SiegeMap({ isHelpOpen, onHelpOpenChange, isMapsOpen, onMapsOpenChange }
         }}
         onCancel={() => setIsClearing(false)}
       />
-      <MapsDialog
-        // Пока карты не прочитаны, показывать и создавать нечего.
-        open={isMapsOpen && !!board.mapId}
-        onOpenChange={onMapsOpenChange}
-        board={board}
-        importer={importer}
-        cloud={cloud}
-      />
+      <MapsPanel board={board} importer={importer} cloud={cloud} />
     </>
   );
 }

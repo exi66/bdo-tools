@@ -34,7 +34,7 @@ function reason(error: unknown, otherwise: CloudError): CloudError {
   return error instanceof RequestError && error.code === 'limit' ? 'cloud.limit' : otherwise;
 }
 
-/** Всё, что окно «Мои карты» делает с сервером. */
+/** Всё, что панель «Мои карты» делает с сервером. */
 export function useCloud(board: ReturnType<typeof useBoard>) {
   const user = useAuth();
   const [maps, setMaps] = useState<CloudMap[]>([]);
