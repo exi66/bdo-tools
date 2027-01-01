@@ -12,6 +12,7 @@ import {
   NavigationMenuTrigger,
 } from '@/components/ui/navigation-menu';
 import { stripLanguage } from '@/lib/i18n';
+import { withMapId } from '@/lib/map-path';
 import { stripRegion } from '@/lib/region';
 import { cn } from '@/lib/utils';
 
@@ -52,7 +53,7 @@ const toolClass = (active: boolean) => cn('bg-transparent text-muted-foreground'
 /** The menu of the header: a tool opens the list of its pages. */
 export function MainNav() {
   const { t } = useTranslation();
-  const page = stripRegion(stripLanguage(usePathname()));
+  const page = withMapId(stripRegion(stripLanguage(usePathname())), null);
   return (
     <NavigationMenu className="max-sm:hidden">
       <NavigationMenuList>
@@ -88,7 +89,7 @@ export function MainNav() {
 /** The same in the panel of a phone, with every list open. */
 export function SideNav({ onNavigate }: { onNavigate: () => void }) {
   const { t } = useTranslation();
-  const page = stripRegion(stripLanguage(usePathname()));
+  const page = withMapId(stripRegion(stripLanguage(usePathname())), null);
   const link = (href: string, label: string, className?: string) => (
     <Link
       key={href}

@@ -188,6 +188,7 @@
     "link": "By link",
     "copy_link": "Copy link",
     "copied": "Link copied",
+    "watching": "Watching: {{count}}",
     "read_only": "Somebody else’s map: view only",
     "delete_confirm": "Delete the map “{{name}}” from the cloud? This cannot be undone.",
     "login_error": "Could not sign in",

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Markdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
-import { Eye, ImagePlus, Pencil } from 'lucide-react';
+import { Eye, ImagePlus, Link, Pencil } from 'lucide-react';
 import type { UserMarker } from '@/sieges/types/map';
 import { saveImage } from '@/sieges/app/image-store';
 import { createId } from '@/sieges/map/id';
@@ -19,6 +19,8 @@ import { FrameBar } from '@/sieges/components/frame';
 interface MarkerCardProps {
   marker: UserMarker;
   readOnly: boolean;
+  /** Absent while nobody else could open the link. */
+  onCopyLink?: () => void;
   onUpdate: (updates: { title?: string; body?: string; images?: string[] }) => void;
   onAddImages: (ids: string[]) => void;
   onClose: () => void;
@@ -31,7 +33,7 @@ const imageFiles = (data: DataTransfer | null) =>
   [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'));
 
 /** Карточка маркера: заголовок, текст и скриншоты. */
-function MarkerCard({ marker, readOnly, onUpdate, onAddImages, onClose, stream, onZoom }: MarkerCardProps) {
+function MarkerCard({ marker, readOnly, onCopyLink, onUpdate, onAddImages, onClose, stream, onZoom }: MarkerCardProps) {
   const { t } = useTranslation();
   // Пустую карточку открывают, чтобы заполнить.
   const [editingWanted, setEditing] = useState(() => !hasCard(marker));
@@ -101,13 +103,22 @@ function MarkerCard({ marker, readOnly, onUpdate, onAddImages, onClose, stream, 
           )
         }
         actions={
-          !readOnly && (
-            <Tip content={toggleLabel}>
-              <Button variant="ghost" size="icon-xs" aria-label={toggleLabel} onClick={() => setEditing(!editing)}>
-                {editing ? <Eye /> : <Pencil />}
-              </Button>
-            </Tip>
-          )
+          <>
+            {onCopyLink && (
+              <Tip content={t('cloud.copy_link')}>
+                <Button variant="ghost" size="icon-xs" aria-label={t('cloud.copy_link')} onClick={onCopyLink}>
+                  <Link />
+                </Button>
+              </Tip>
+            )}
+            {!readOnly && (
+              <Tip content={toggleLabel}>
+                <Button variant="ghost" size="icon-xs" aria-label={toggleLabel} onClick={() => setEditing(!editing)}>
+                  {editing ? <Eye /> : <Pencil />}
+                </Button>
+              </Tip>
+            )}
+          </>
         }
         onClose={onClose}
       />

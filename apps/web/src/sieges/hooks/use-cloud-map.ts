@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { z } from 'zod';
+import { mapIdIn, withMapId } from '@/lib/map-path';
 import type { Current } from '@/sieges/hooks/use-board';
 import { authReady, currentUser } from '@/sieges/app/cloud/client';
-import { MAP_PARAM, readMap, type Visibility } from '@/sieges/app/cloud/maps';
+import { readMap, type Visibility } from '@/sieges/app/cloud/maps';
 import { watchMap } from '@/sieges/app/cloud/watch';
 import { flushWriter, getWriter, hasUnsaved, openWriter } from '@/sieges/app/cloud/writer';
 import { useAuth } from '@/sieges/hooks/use-auth';
@@ -15,7 +16,14 @@ import { readStored, writeStored } from '@/sieges/lib/storage';
 const CLOUD_KEY = 'cloud-map';
 const FAILURE_SHOWN_FOR = 6000;
 
-const linkedMap = () => new URLSearchParams(location.search).get(MAP_PARAM);
+const linkedMap = () => mapIdIn(location.pathname);
+
+/** With `null` for a state the router of the site learns the new address too. */
+function showInAddress(id: string | null) {
+  const url = new URL(location.href);
+  url.pathname = withMapId(url.pathname, id);
+  history.replaceState(null, '', url);
+}
 
 /** Карта, с которой начать: из ссылки или открытая в прошлый раз. */
 export const rememberedCloudMap = () => linkedMap() ?? readStored(CLOUD_KEY, z.string().nullable());
@@ -23,10 +31,7 @@ export const rememberedCloudMap = () => linkedMap() ?? readStored(CLOUD_KEY, z.s
 /** Ссылка на карту остаётся в адресе, только пока открыта она сама. */
 function dropLink(shownId: string) {
   const linked = linkedMap();
-  if (!linked || linked === shownId) return;
-  const url = new URL(location.href);
-  url.searchParams.delete(MAP_PARAM);
-  history.replaceState(null, '', url);
+  if (linked && linked !== shownId) showInAddress(null);
 }
 
 /** Облачная сторона открытой карты: чтение, запись своих правок и слежка за чужими. */
@@ -106,11 +111,7 @@ export function useCloudMap(current: Current | null, setCurrent: Dispatch<SetSta
   // `null` — карта закрыта для всех, `undefined` — открыта не облачная.
   const linkId = current?.cloud ? (current.cloud.visibility === 'private' ? null : current.id) : undefined;
   useEffect(() => {
-    if (linkId === undefined) return;
-    const url = new URL(location.href);
-    if (linkId) url.searchParams.set(MAP_PARAM, linkId);
-    else url.searchParams.delete(MAP_PARAM);
-    history.replaceState(history.state, '', url);
+    if (linkId !== undefined) showInAddress(linkId);
   }, [linkId]);
 
   const watchedId = current?.cloud ? current.id : undefined;

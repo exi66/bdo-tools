@@ -1,8 +1,6 @@
 import { useErrorToast } from '@/sieges/hooks/use-error-toast';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-import { toastError } from '@/lib/toast';
 import { CloudUpload, Copy, FileDown, Link, Lock, Plus, Trash2, X } from 'lucide-react';
 import type { useCloud } from '@/sieges/hooks/use-cloud';
 import type { useBoard } from '@/sieges/hooks/use-board';
@@ -10,6 +8,8 @@ import type { useMapImport } from '@/sieges/hooks/use-map-import';
 import { loadImage, requireImage } from '@/sieges/app/cloud/images';
 import { saveMapFile } from '@/sieges/app/save-map-file';
 import { ImportButton } from '@/sieges/components/map/import-section';
+import { copyLink } from '@/sieges/lib/copy-link';
+import { useWatchers } from '@/sieges/hooks/use-watchers';
 import { isEmptyBoard } from '@/sieges/map/board';
 import { MAX_MAP_TITLE_LENGTH } from '@/sieges/map/map-file';
 import { CloudAccount, CloudNotice } from '@/sieges/components/map/cloud-section';
@@ -46,6 +46,7 @@ function MapsPanel({ board, importer, cloud }: MapsPanelProps) {
   const [saveFailed, setSaveFailed] = useState(false);
   useErrorToast(saveFailed ? t('maps.save_error') : null);
   useErrorToast(cloud.error ? t(cloud.error) : null);
+  const watchers = useWatchers(board.cloud && !board.readOnly ? board.mapId! : undefined);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
   /** The map whose removal is asked about; the name stays while the dialog closes. */
@@ -110,15 +111,11 @@ function MapsPanel({ board, importer, cloud }: MapsPanelProps) {
     ];
   };
 
-  const copyLink = (id: string) => {
-    const link = cloud.link(id);
-    // Without a clipboard the link is shown, to be copied by hand.
-    void navigator.clipboard.writeText(link).then(
-      () => toast.success(t('cloud.copied')),
-      () => toastError(link),
-    );
+  const linkAction: MapAction = {
+    icon: Link,
+    label: t('cloud.copy_link'),
+    run: (id) => copyLink(cloud.link(id), t('cloud.copied')),
   };
-  const linkAction: MapAction = { icon: Link, label: t('cloud.copy_link'), run: copyLink };
 
   /** What only the map on the screen can do. */
   const own: MapAction[] = [];
@@ -171,6 +168,7 @@ function MapsPanel({ board, importer, cloud }: MapsPanelProps) {
         id: map.id,
         name: name(active ? board.title : map.title),
         cloud: true,
+        watchers: active ? watchers : 0,
         note: `${t('cloud.title')} · ${t(shared ? 'cloud.link' : 'cloud.private')}`,
         active,
         actions: [...extra, ...actions(true)],

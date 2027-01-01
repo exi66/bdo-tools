@@ -9,10 +9,11 @@ export function createHub() {
   const rooms = new Map<string, Set<Peer>>();
   const room = (mapId: string) => [...(rooms.get(mapId) ?? [])];
 
-  /** Tells the owner's connections how many others have the map open: with none there is nothing to show. */
+  /** Tells the owner how many others have the map open, their own other tabs aside: with none there is nothing to show. */
   const count = (mapId: string) => {
     const peers = room(mapId);
-    for (const peer of peers) if (peer.owner) peer.send('watchers', peers.length - 1);
+    const others = peers.filter((peer) => !peer.owner).length;
+    for (const peer of peers) if (peer.owner) peer.send('watchers', others);
   };
 
   return {

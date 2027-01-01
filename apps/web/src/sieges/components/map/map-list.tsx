@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Tip } from '@/sieges/components/tip';
 import { SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { MAX_MAP_TITLE_LENGTH } from '@/sieges/map/map-file';
 
@@ -22,6 +23,8 @@ export interface MapItem {
   id: string;
   name: string;
   cloud: boolean;
+  /** Others who have it open now: a green dot on its icon. */
+  watchers?: number;
   /** Second line: where the map is, when it was made or who sees it. */
   note: string;
   /** The one on the screen. */
@@ -60,7 +63,22 @@ function MapList({ items, onOpen, disabled }: MapListProps) {
             aria-current={item.active}
             onClick={item.rename ? undefined : () => onOpen(item.id)}
           >
-            {item.cloud ? <Cloud /> : <Monitor />}
+            {item.watchers ? (
+              <Tip content={t('cloud.watching', { count: item.watchers })} side="left">
+                <span
+                  role="img"
+                  aria-label={t('cloud.watching', { count: item.watchers })}
+                  className="relative shrink-0"
+                >
+                  <Cloud className="size-4" />
+                  <span className="absolute -right-1 -bottom-0.5 size-2 rounded-full bg-green-500 ring-2 ring-sidebar" />
+                </span>
+              </Tip>
+            ) : item.cloud ? (
+              <Cloud />
+            ) : (
+              <Monitor />
+            )}
             <span className="flex min-w-0 flex-1 flex-col">
               {item.rename?.editing ? (
                 // As high as the name it stands in for, so that the row does not move.

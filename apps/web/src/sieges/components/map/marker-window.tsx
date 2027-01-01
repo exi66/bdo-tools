@@ -5,6 +5,8 @@ import type { MarkerWindowState } from '@/sieges/hooks/use-marker-popup';
 import { MarkerCard } from '@/sieges/components/map/marker-card';
 import { MarkerEditor } from '@/sieges/components/map/marker-editor';
 import { MarkerPopup } from '@/sieges/components/map/marker-popup';
+import { mapLink } from '@/sieges/app/cloud/maps';
+import { copyLink } from '@/sieges/lib/copy-link';
 
 interface MarkerWindowProps {
   marker: UserMarker;
@@ -46,6 +48,12 @@ function MarkerWindow({ marker, kind, board, onOpenCard, onClose, stream, onZoom
         <MarkerCard
           marker={marker}
           readOnly={board.readOnly}
+          // Only a shared map is there for whoever gets the link.
+          onCopyLink={
+            board.cloud?.visibility === 'link'
+              ? () => copyLink(`${mapLink(board.mapId!)}#${marker.id}`, t('cloud.copied'))
+              : undefined
+          }
           onUpdate={(updates) => board.updateMarker(marker.id, updates)}
           onAddImages={(ids) => board.addImages(marker.id, ids)}
           onClose={onClose}

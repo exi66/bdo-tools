@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { withMapId } from '@/lib/map-path';
 import type { Board } from '@/sieges/types/map';
 import { json, request } from '@/sieges/app/cloud/client';
 import { createObject, readObjects, stampOf } from '@/sieges/app/cloud/objects';
@@ -15,8 +16,6 @@ export const mapSchema = z.object({
 
 export type CloudMap = z.infer<typeof mapSchema>;
 export type Visibility = CloudMap['visibility'];
-
-export const MAP_PARAM = 'map';
 
 /** The maps of the signed-in user. */
 export async function listMaps(): Promise<CloudMap[]> {
@@ -66,7 +65,8 @@ export async function deleteMap(id: string) {
 
 export const mapLink = (id: string) => {
   const url = new URL(location.href);
-  url.search = `?${MAP_PARAM}=${id}`;
+  url.pathname = withMapId(url.pathname, id);
+  url.search = '';
   url.hash = '';
   return url.href;
 };
