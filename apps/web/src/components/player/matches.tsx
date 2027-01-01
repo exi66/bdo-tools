@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 
 // A phone shows when, the score and the rating; the rest is on the match's page.
 const COLUMNS =
-  'grid-cols-[minmax(0,1fr)_3.5rem_6rem] sm:grid-cols-[10rem_5rem_minmax(10rem,1fr)_3rem_3rem_3rem_6rem_7rem]';
+  'grid-cols-[minmax(0,1fr)_3.5rem_6rem] sm:grid-cols-[10rem_5rem_minmax(10rem,1fr)_3rem_3rem_3rem_6rem_6rem_8rem_7rem]';
 
 /** Rounds won minus rounds lost, from the player's side. */
 const margin = (m: PlayerMatch) =>
@@ -30,6 +30,8 @@ const VALUES = [
   (m: PlayerMatch) => m.deaths,
   (m: PlayerMatch) => m.cc_applied,
   (m: PlayerMatch) => m.damage_done,
+  (m: PlayerMatch) => m.damage_taken,
+  (m: PlayerMatch) => m.recovery,
   (m: PlayerMatch) => m.rating ?? 0,
 ];
 
@@ -39,7 +41,7 @@ export function PlayerMatches({ matches, userNo }: { matches: PlayerMatch[]; use
   const { sorted, header } = useSort(VALUES, { column: 0, ascending: false });
 
   return (
-    <Panel title={t('player.recent')} className="min-w-0 sm:min-w-216">
+    <Panel title={t('player.recent')} className="min-w-0 sm:min-w-276">
       <div className={headClass(COLUMNS)}>
         {header(0, t('stats.date'), 'justify-start')}
         {header(1, t('stats.score'), 'justify-center')}
@@ -50,8 +52,10 @@ export function PlayerMatches({ matches, userNo }: { matches: PlayerMatch[]; use
           {header(3, t('match.deaths'))}
           {header(4, t('stats.cc'))}
           {header(5, t('stats.damage'))}
+          {header(6, t('stats.taken'))}
+          {header(7, t('stats.recovery'))}
         </span>
-        {header(6, t('stats.rating'))}
+        {header(8, t('stats.rating'))}
       </div>
       {sorted(matches).map((m) => {
         const score = m.score && [m.score.score_team0, m.score.score_team1];
@@ -79,6 +83,12 @@ export function PlayerMatches({ matches, userNo }: { matches: PlayerMatch[]; use
             </span>
             <span className="max-sm:hidden">
               <DimZero value={m.damage_done} />
+            </span>
+            <span className="max-sm:hidden">
+              <DimZero value={m.damage_taken} />
+            </span>
+            <span className="max-sm:hidden">
+              <DimZero value={m.recovery} />
             </span>
             <span className="whitespace-nowrap">
               {m.rating ?? <Missing />}

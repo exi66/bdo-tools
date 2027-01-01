@@ -70,13 +70,13 @@ export function PlayerClasses({ classes, userNo }: { classes: LeaderboardRow['cl
           <span>
             <Rate value={winRate(c.wins, games(c))} />
           </span>
-          <span className="max-sm:hidden">
+          <span className="text-win max-sm:hidden">
             <DimZero value={c.wins} />
           </span>
           <span className="max-sm:hidden">
             <DimZero value={c.draws} />
           </span>
-          <span className="max-sm:hidden">
+          <span className="text-loss max-sm:hidden">
             <DimZero value={c.losses} />
           </span>
           <span>

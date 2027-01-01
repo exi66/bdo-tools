@@ -32,6 +32,9 @@ export const LeaderboardRow = z.object({
 });
 export type LeaderboardRow = z.infer<typeof LeaderboardRow>;
 
+/** A row with the season it is of: every season has its own list, and one of them is the current. */
+export const LeaderboardStanding = LeaderboardRow.extend({ season: z.string().nullable(), current: z.boolean() });
+
 export const PlayerTotals = z.object({
   season: z.string().nullable(),
   nickname: z.string(),
@@ -57,6 +60,8 @@ export const MatchPlayer = z.object({
   kills: z.number(),
   deaths: z.number(),
   damage_done: z.number(),
+  damage_taken: z.number(),
+  recovery: z.number(),
   rating: z.number().nullable(),
   cc_applied: z.number(),
   rating_change: z.number().nullable(),
@@ -76,8 +81,6 @@ export const Match = z.object({
 export const MatchMember = MatchPlayer.extend({
   user_no: z.number(),
   nickname: z.string(),
-  damage_taken: z.number(),
-  recovery: z.number(),
   character_name: z.string().nullable(),
   guild_name: z.string().nullable(),
 });

@@ -156,6 +156,16 @@
     "34": "Deadeye",
     "35": "Agent"
   },
+  "tiers": {
+    "solare": "Solare Incarnate [V]",
+    "honor": "Radiant Spear [IV]",
+    "daybreak": "Twilight Spear [III]",
+    "flame": "Shining Spear [II]",
+    "dawn": "Dawn Spear [I]",
+    "hero": "Skilled Soldier",
+    "enthusiast": "Apprentice Soldier",
+    "apprentice": "Beginner Soldier"
+  },
   "stances": {
     "none": "No stance",
     "awakening": "Awakening",

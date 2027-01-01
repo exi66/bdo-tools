@@ -2,7 +2,7 @@
 import { ImageResponse } from 'next/og';
 import { fraction, percent } from '@/lib/format';
 import { classTitle } from '@/lib/game';
-import { BACKGROUND, card, dataUrl, DIM, fonts, MUTED, size, TEXT } from '@/lib/og';
+import { BACKGROUND, card, dataUrl, DIM, fonts, LOSS, MUTED, size, TEXT, WIN } from '@/lib/og';
 import { getTranslation, regionOf } from '@/lib/server';
 import { load, total } from '@/lib/player-data';
 
@@ -54,7 +54,7 @@ export default async function Image({ params }: Props) {
       }}
     >
       <div style={{ ...card, alignItems: 'center', gap: 36, height: 250, padding: '0 40px' }}>
-        {standing && <div style={{ display: 'flex', fontSize: 80, fontWeight: 700 }}>{String(standing.place)}</div>}
+        {standing && <div style={{ display: 'flex', fontSize: 80, fontWeight: 700 }}>{`#${standing.place}`}</div>}
         {/* oxlint-disable nextjs/no-img-element -- drawn into a picture, not shown by a browser */}
         {portrait && <img alt="" src={portrait} width={170} height={170} />}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -77,7 +77,13 @@ export default async function Image({ params }: Props) {
               style={{ ...card, flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
             >
               <div style={{ display: 'flex', fontSize: 30, color: MUTED }}>{label}</div>
-              <div style={{ display: 'flex', fontSize: 62, color: value === '0' || value === '—' ? DIM : TEXT }}>
+              <div
+                style={{
+                  display: 'flex',
+                  fontSize: 62,
+                  color: value === '0' || value === '—' ? DIM : ({ W: WIN, L: LOSS }[label!] ?? TEXT),
+                }}
+              >
                 {value}
               </div>
             </div>

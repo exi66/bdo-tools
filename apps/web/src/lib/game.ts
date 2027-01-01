@@ -20,6 +20,15 @@ export function stanceLabel(lng: Language, classId: number, branch: number): str
   return MESSAGES[lng].stances[stanceKey(classId, branch)];
 }
 
+/** The game's symbol of a stance, in public/arena/stances; `null` when none is chosen. */
+export function stanceIcon(classId: number, branch: number) {
+  const key = stanceKey(classId, branch);
+  if (key === 'none') return null;
+  // Classes of one stance have symbols of their own, and so does the archer.
+  const own = key === 'ascension' || classId === 29;
+  return `/arena/stances/${own ? classId : key}.webp`;
+}
+
 /** The class with its stance, as the game writes it. */
 export function classTitle(lng: Language, classId: number, branch: number): string {
   return `[${stanceLabel(lng, classId, branch)}] ${classLabel(lng, classId)}`;

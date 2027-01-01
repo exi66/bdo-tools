@@ -64,13 +64,13 @@ function Row({ row, classIds }: { row: LeaderboardRow; classIds: number[] }) {
         <span className="max-sm:hidden">
           <Rate value={row.win_rate} />
         </span>
-        <span className="max-sm:hidden">
+        <span className="text-win max-sm:hidden">
           <DimZero value={row.wins} />
         </span>
         <span className="max-sm:hidden">
           <DimZero value={row.draws} />
         </span>
-        <span className="max-sm:hidden">
+        <span className="text-loss max-sm:hidden">
           <DimZero value={row.losses} />
         </span>
         <span className="contents max-sm:hidden">
@@ -112,13 +112,13 @@ function Row({ row, classIds }: { row: LeaderboardRow; classIds: number[] }) {
             <span>
               <Rate value={winRate(c.wins, c.wins + c.draws + c.losses)} />
             </span>
-            <span>
+            <span className="text-win">
               <DimZero value={c.wins} />
             </span>
             <span>
               <DimZero value={c.draws} />
             </span>
-            <span>
+            <span className="text-loss">
               <DimZero value={c.losses} />
             </span>
             <RecentMarks recent={c.recent} userNo={row.user_no} />

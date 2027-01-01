@@ -10,6 +10,9 @@ export const BACKGROUND = '#0a0a0a';
 export const TEXT = '#fafafa';
 export const MUTED = '#a3a3a3';
 export const DIM = '#5c5c5c';
+/** `--win` and `--loss` of the dark theme. */
+export const WIN = '#6fb7ff';
+export const LOSS = '#ff6257';
 /** --brand-text-1 and --brand-text-2 of the dark theme. */
 export const BRAND_GRADIENT = 'linear-gradient(100deg, #f472d0, #99c0fa)';
 export const card = { display: 'flex', background: '#1f1f1f', border: '2px solid #333333' } as const;

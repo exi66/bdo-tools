@@ -50,6 +50,8 @@ have every permission. A new part of `/api/admin` must be listed in `ADMIN_AREAS
   adds the `--win` and `--loss` colours (with their `--color-*`) to them: keep these when updating the theme.
 - Class art is the game's (`public/classes`, `public/portraits`). `components/class-icons.ts` is generated from
   the SVG files by `pnpm --filter web icons`; use it through `components/class-name.tsx`.
+- The ranks' medals (`public/arena/tiers`, thresholds in `lib/tiers.ts`) and the stance symbols (`public/arena/stances`)
+  are the client's too: `ui_texture/combine/icon/tier` and `combine_etc_solare_war_01.dds`.
 - Every user-facing string goes through `t()`; `ru.json` and `en.json` have the same keys.
 - The language is the first segment of the address (`app/[lang]`, `src/proxy.ts`). Link within the site with
   `components/link.tsx`, not `next/link`, so the language is kept.
