@@ -60,11 +60,12 @@ function RegionHighlightLayer({ nodes, selectedNodeId, dashed = false }: RegionH
     const node = nodes.find((n) => n.id === selectedNodeId);
     if (!node?.polygon?.length) return null;
 
-    const outline: LatLng[] = node.polygon.map((pt) => toLatLng(pt));
+    const rings: LatLng[][] = [node.polygon, ...(node.more ?? [])].map((ring) => ring.map((pt) => toLatLng(pt)));
     return {
       id: node.id,
-      outline,
-      mask: [WORLD_RING, outline] as LatLngExpression[][],
+      outline: rings,
+      // Filled by the even-odd rule: every ring is cut out of the shade, a ring inside a ring is shaded again.
+      mask: [WORLD_RING, ...rings] as LatLngExpression[][],
     };
   }, [nodes, selectedNodeId, toLatLng]);
 

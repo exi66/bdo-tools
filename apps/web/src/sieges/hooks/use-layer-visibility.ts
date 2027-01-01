@@ -7,6 +7,7 @@ export const MAP_LAYERS = [
   { id: 'siegeNodes', storageKey: 'show-siege', labelKey: 'territories' },
   { id: 'siegeRegions', storageKey: 'show-siege-regions', labelKey: 'territories_regions' },
   { id: 'buildGrid', storageKey: 'show-build-grid', labelKey: 'grid' },
+  { id: 'borders', storageKey: 'show-borders', labelKey: 'borders' },
 ] as const;
 
 export type MapLayerId = (typeof MAP_LAYERS)[number]['id'];
@@ -22,14 +23,16 @@ export function useLayerVisibility() {
   const [siegeNodes, setSiegeNodes] = useLayer('show-siege');
   const [siegeRegions, setSiegeRegions] = useLayer('show-siege-regions');
   const [buildGrid, setBuildGrid] = useLayer('show-build-grid', false);
+  const [borders, setBorders] = useLayer('show-borders', false);
 
-  const visibility: LayerVisibility = { nodes, nodeRegions, siegeNodes, siegeRegions, buildGrid };
+  const visibility: LayerVisibility = { nodes, nodeRegions, siegeNodes, siegeRegions, buildGrid, borders };
   const setters = {
     nodes: setNodes,
     nodeRegions: setNodeRegions,
     siegeNodes: setSiegeNodes,
     siegeRegions: setSiegeRegions,
     buildGrid: setBuildGrid,
+    borders: setBorders,
   };
 
   return [visibility, (id: MapLayerId, visible: boolean) => setters[id](visible)] as const;

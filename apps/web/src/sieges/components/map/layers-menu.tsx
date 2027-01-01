@@ -17,7 +17,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch';
 import { Tip } from '@/sieges/components/tip';
 
-const LAYER_ICONS: Record<MapLayerId, ReactNode> = {
+/** The game's borders have a button of their own (borders-menu.tsx). */
+type ListedLayerId = Exclude<MapLayerId, 'borders'>;
+
+const LAYER_ICONS: Record<ListedLayerId, ReactNode> = {
   nodes: <TowerControl />,
   nodeRegions: <Hexagon />,
   siegeNodes: <Castle />,
@@ -80,10 +83,10 @@ function LayersMenu({
         <div className="px-2 pt-1.5 pb-2 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
           {t('layers')}
         </div>
-        {MAP_LAYERS.map((layer) => (
+        {MAP_LAYERS.filter((layer) => layer.id !== 'borders').map((layer) => (
           <MenuSwitch
             key={layer.id}
-            icon={LAYER_ICONS[layer.id]}
+            icon={LAYER_ICONS[layer.id as ListedLayerId]}
             label={t(layer.labelKey)}
             checked={visibility[layer.id]}
             onChange={(visible) => onLayerToggle(layer.id, visible)}
@@ -102,4 +105,4 @@ function LayersMenu({
   );
 }
 
-export { LayersMenu };
+export { LayersMenu, MenuSwitch };

@@ -38,6 +38,9 @@ import { useStored } from '@/sieges/hooks/use-stored';
 import { NodeMarkersLayer, RegionHighlightLayer } from '@/sieges/components/map/node-layers';
 import { UserMarkersLayer } from '@/sieges/components/map/user-markers-layer';
 import { MarkerWindow } from '@/sieges/components/map/marker-window';
+import { BordersMenu } from '@/sieges/components/map/borders-menu';
+import { BordersLayer } from '@/sieges/components/map/borders-layer';
+import { DEFAULT_BORDER_KINDS } from '@/sieges/map/borders';
 import { BuildGridLayer } from '@/sieges/components/map/build-grid-layer';
 import { DrawingLayer } from '@/sieges/components/map/drawing-layer';
 import { DrawInput } from '@/sieges/components/map/draw-input';
@@ -85,6 +88,9 @@ function SiegeMap({ isHelpOpen, onHelpOpenChange }: SiegeMapProps) {
   const activeTool = readOnly ? null : tools.activeTool;
   const cloud = useCloud(board);
   const [layers, setLayerVisible] = useLayerVisibility();
+  const [borderKinds, setBorderKinds] = useStored('border-kinds', DEFAULT_BORDER_KINDS, {
+    schema: z.object({ node: z.boolean(), territory: z.boolean(), old: z.boolean() }),
+  });
   const [selectedNodeId, setSelectedNodeId] = useStored<number | null>('selected-node', null, {
     schema: selectedNodeSchema,
   });
@@ -181,6 +187,7 @@ function SiegeMap({ isHelpOpen, onHelpOpenChange }: SiegeMapProps) {
             {shownLayers.siegeNodes && (
               <NodeMarkersLayer nodes={siegeNodes} createIcon={castleIcon} onNodeClick={handleNodeClick} />
             )}
+            {shownLayers.borders && <BordersLayer kinds={borderKinds} />}
             {author && <AuthorLayer author={author} color={color} size={size} />}
             <UserMarkersLayer
               markers={markers}
@@ -263,6 +270,14 @@ function SiegeMap({ isHelpOpen, onHelpOpenChange }: SiegeMapProps) {
         )}
 
         {map && <ZoomButtons map={map} disabled={!!stream} />}
+        {!stream && (
+          <BordersMenu
+            shown={layers.borders}
+            onShownChange={(shown) => setLayerVisible('borders', shown)}
+            kinds={borderKinds}
+            onKindsChange={setBorderKinds}
+          />
+        )}
         {!isMapsOpen && (
           <Button
             variant="outline"

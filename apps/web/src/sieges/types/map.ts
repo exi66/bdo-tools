@@ -13,6 +13,8 @@ export interface MapNode {
   id: number;
   location: GameLocation;
   polygon: GamePoint[];
+  /** The other rings of an area in pieces; one lying inside another is a hole in it. */
+  more?: GamePoint[][];
 }
 
 export type MarkerType = 0 | 1 | 2;

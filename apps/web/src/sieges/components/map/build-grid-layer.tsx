@@ -6,7 +6,7 @@ import { buildGridLines } from '@/sieges/map/build-grid';
 import { BUILD_GRID_MIN_ZOOM, MAX_ZOOM, PROJECTION_ZOOM, TILE_BOUNDS } from '@/sieges/map/constants';
 import { gameToPixel } from '@/sieges/map/coordinates';
 
-function drawTile(canvas: HTMLCanvasElement, coords: L.Coords, size: number, ring?: [number, number][]) {
+function drawTile(canvas: HTMLCanvasElement, coords: L.Coords, size: number, rings?: [number, number][][]) {
   const ratio = window.devicePixelRatio || 1;
   canvas.width = canvas.height = size * ratio;
   const ctx = canvas.getContext('2d');
@@ -14,11 +14,16 @@ function drawTile(canvas: HTMLCanvasElement, coords: L.Coords, size: number, rin
   ctx.scale(ratio, ratio);
 
   // С контуром линии только внутри него.
-  if (ring) {
+  if (rings) {
     const scale = 2 ** (coords.z - PROJECTION_ZOOM);
     ctx.beginPath();
-    for (const [x, y] of ring) ctx.lineTo(x * scale - coords.x * size, y * scale - coords.y * size);
-    ctx.clip();
+    for (const ring of rings) {
+      ring.forEach(([x, y], i) =>
+        ctx[i ? 'lineTo' : 'moveTo'](x * scale - coords.x * size, y * scale - coords.y * size),
+      );
+      ctx.closePath();
+    }
+    ctx.clip('evenodd');
   }
 
   const lines = buildGridLines(coords, size);
@@ -41,18 +46,18 @@ function BuildGridLayer({ area }: { area?: MapNode }) {
   const map = useMap();
 
   useEffect(() => {
-    const ring = area?.polygon.map(gameToPixel);
+    const rings = area && [area.polygon, ...(area.more ?? [])].map((ring) => ring.map(gameToPixel));
 
     const Grid = L.GridLayer.extend({
       createTile(this: L.GridLayer, coords: L.Coords) {
         const canvas = document.createElement('canvas');
-        drawTile(canvas, coords, this.getTileSize().x, ring);
+        drawTile(canvas, coords, this.getTileSize().x, rings);
         return canvas;
       },
     }) as new (options: L.GridLayerOptions) => L.GridLayer;
 
     const layer = new Grid({
-      bounds: ring ? L.latLngBounds(ring.map((point) => map.unproject(point, PROJECTION_ZOOM))) : TILE_BOUNDS,
+      bounds: rings ? L.latLngBounds(rings.flat().map((point) => map.unproject(point, PROJECTION_ZOOM))) : TILE_BOUNDS,
       minZoom: BUILD_GRID_MIN_ZOOM,
       maxZoom: MAX_ZOOM,
       noWrap: true,

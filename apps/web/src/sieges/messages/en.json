@@ -15,6 +15,11 @@
   "territories": "Territories",
   "territories_regions": "Territories Regions",
   "grid": "Grid",
+  "borders": "Game borders",
+  "borders_node": "Nodes",
+  "borders_territory": "Territories",
+  "borders_old": "Old",
+  "borders_error": "Couldn't load the borders",
   "snap_to_grid": "Snap markers to grid",
   "github_tiles": "Tiles from GitHub",
   "clear_all": "Clear map",
@@ -113,6 +118,7 @@
     },
     "siege": {
       "20": "Balenos Territory",
+      "300": "Serendia Territory",
       "702": "Calpheon Territory",
       "1152": "Mediah Territory",
       "13420": "Valencia Territory"

@@ -5,3 +5,4 @@ src/components/ui
 src/index.css
 next-env.d.ts
 src/hooks/use-mobile.ts
+public/sieges/borders.json
