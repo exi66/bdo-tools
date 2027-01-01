@@ -13,35 +13,39 @@ import { fraction, percent, whole } from '@/lib/format';
 import { useLanguage } from '@/components/use-language';
 import { cn } from '@/lib/utils';
 
-const COLUMNS = 'grid-cols-[minmax(14rem,1fr)_5.5rem_5rem_3.5rem_3.5rem_4.5rem_7rem_7.5rem]';
+const COLUMNS = 'grid-cols-[minmax(14rem,1fr)_4.5rem_5.5rem_5rem_3.5rem_3.5rem_4.5rem_7rem_7rem_7.5rem]';
 
 // In the order of the columns.
 const VALUES = [
+  (row: ClassStats) => row.picks,
   (row: ClassStats) => row.pick_rate,
   (row: ClassStats) => row.win_rate ?? -1,
   (row: ClassStats) => row.avg_kills,
   (row: ClassStats) => row.avg_deaths,
   (row: ClassStats) => row.avg_kills / (row.avg_deaths || 1),
   (row: ClassStats) => row.avg_damage_done,
+  (row: ClassStats) => row.avg_damage_taken,
   (row: ClassStats) => row.avg_recovery,
 ];
 
 export function ClassTable({ rows }: { rows: ClassStats[] }) {
   const { t } = useTranslation();
   const lng = useLanguage();
-  const { sorted, header } = useSort(VALUES, { column: 0, ascending: false });
+  const { sorted, header } = useSort(VALUES, { column: 1, ascending: false });
 
   return (
     <Panel stickyHead>
       <div className={cn(headClass(COLUMNS), 'lg:sticky lg:top-30 lg:z-10 lg:bg-card')}>
         <span className="text-left">{t('common.class')}</span>
-        {header(0, t('stats.pickRate'))}
-        {header(1, t('stats.winRate'))}
-        {header(2, <AverageLabel>{t('match.kills')}</AverageLabel>)}
-        {header(3, <AverageLabel>{t('match.deaths')}</AverageLabel>)}
-        {header(4, <AverageLabel>K/D</AverageLabel>)}
-        {header(5, <AverageLabel>{t('stats.damage')}</AverageLabel>)}
-        {header(6, <AverageLabel>{t('stats.recovery')}</AverageLabel>)}
+        {header(0, t('stats.matches'))}
+        {header(1, t('stats.pickRate'))}
+        {header(2, t('stats.winRate'))}
+        {header(3, <AverageLabel>{t('match.kills')}</AverageLabel>)}
+        {header(4, <AverageLabel>{t('match.deaths')}</AverageLabel>)}
+        {header(5, <AverageLabel>K/D</AverageLabel>)}
+        {header(6, <AverageLabel>{t('stats.damage')}</AverageLabel>)}
+        {header(7, <AverageLabel>{t('stats.taken')}</AverageLabel>)}
+        {header(8, <AverageLabel>{t('stats.recovery')}</AverageLabel>)}
       </div>
       {rows.length === 0 && <EmptyRow>{t('common.empty')}</EmptyRow>}
       {sorted(rows).map((row) => (
@@ -50,6 +54,7 @@ export function ClassTable({ rows }: { rows: ClassStats[] }) {
             <ClassPortrait classId={row.class_id} className="size-9" />
             <ClassName lng={lng} classId={row.class_id} branch={row.skill_branch} />
           </span>
+          <span>{row.picks}</span>
           <span>{percent(row.pick_rate)}</span>
           <span>
             <Rate value={row.win_rate} />
@@ -65,6 +70,9 @@ export function ClassTable({ rows }: { rows: ClassStats[] }) {
           </span>
           <span>
             <DimZero value={whole(row.avg_damage_done)} />
+          </span>
+          <span>
+            <DimZero value={whole(row.avg_damage_taken)} />
           </span>
           <span>
             <DimZero value={whole(row.avg_recovery)} />

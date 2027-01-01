@@ -105,11 +105,13 @@ export const Kill = z.object({
 export const ClassStats = z.object({
   class_id: z.number(),
   skill_branch: z.number(),
+  picks: z.number(),
   pick_rate: z.number(),
   win_rate: z.number().nullable(),
   avg_kills: z.number(),
   avg_deaths: z.number(),
   avg_damage_done: z.number(),
+  avg_damage_taken: z.number(),
   avg_recovery: z.number(),
 });
 export type ClassStats = z.infer<typeof ClassStats>;
