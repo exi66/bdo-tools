@@ -191,7 +191,11 @@
     "speed": "Speed",
     "closeDetails": "Close",
     "timelineDeath": "Death",
-    "timelineEscape": "Emergency Escape (V)"
+    "timelineEscape": "Emergency Escape (V)",
+    "queue": "Create the replay",
+    "queued": "The replay is queued",
+    "queueGone": "The replay of this match is no longer available",
+    "alreadyQueued": "The replay is already queued"
   },
   "titles": {
     "ladder": "Ladder",
@@ -269,6 +273,9 @@
     },
     "umaru": {
       "say": "Write to everyone through the bot"
+    },
+    "replays": {
+      "queue": "Queue the replays of matches"
     }
   },
   "solare": {

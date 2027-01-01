@@ -13,6 +13,7 @@ import { adminLinkRoutes, hiddenInDiscord, hideInDiscord, linksOf, myLinkRoutes 
 import { bodyOf } from '../http.ts';
 import { seasonRoutes } from './seasons.ts';
 import { permissionsOf, type Permission } from './permissions.ts';
+import { replayRoutes } from './replays.ts';
 import { roleRoutes, userRoutes } from './roles.ts';
 
 export interface SessionAuth {
@@ -38,6 +39,7 @@ const ADMIN_AREAS: Record<string, Permission> = {
   seasons: 'seasons.manage',
   roles: 'roles.manage',
   users: 'roles.manage',
+  replays: 'replays.queue',
 };
 
 export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth, catalog = loadCatalog) {
@@ -100,6 +102,7 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth, 
   app.route('/api/admin/seasons', seasonRoutes(pool));
   app.route('/api/admin/roles', roleRoutes(pool));
   app.route('/api/admin/users', userRoutes(pool));
+  app.route('/api/admin/replays', replayRoutes(pool));
   app.route('/api/me/umaru', umaruRoutes(pool, catalog));
   app.get('/api/umaru/items', async (c) => c.json(await catalog()));
   app.get('/api/umaru/market', async (c) => c.json(await snapshots(pool)));

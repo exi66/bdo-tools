@@ -162,7 +162,22 @@ export const Link = z.object({
 });
 
 /** What a user may do: the slugs of apps/api/src/auth/permissions.ts. */
-export const Permission = z.enum(['maps.extra', 'links.manage', 'seasons.manage', 'roles.manage', 'umaru.say']);
+export const Permission = z.enum([
+  'maps.extra',
+  'links.manage',
+  'seasons.manage',
+  'roles.manage',
+  'umaru.say',
+  'replays.queue',
+]);
+
+/** What the sign-in service says of the replay of a match to those who may queue it. */
+export const ReplayJob = z.object({
+  state: z.enum(['none', 'queued', 'done', 'failed', 'expired', 'unavailable']),
+  /** The match was in the queue before it was asked for. */
+  already: z.boolean().optional(),
+});
+export type ReplayJob = z.infer<typeof ReplayJob>;
 
 export const Me = z.object({
   user: z.object({ id: z.string(), name: z.string(), image: z.string().nullable() }),

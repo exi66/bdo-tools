@@ -5,6 +5,7 @@ import { cache } from 'react';
 import { Crumbs } from '@/components/crumbs';
 import { MatchLog } from '@/components/match/log';
 import { ReplayPlayer } from '@/components/match/player';
+import { ReplayQueue } from '@/components/match/queue';
 import { MatchSummary } from '@/components/match/summary';
 import { getMatch } from '@/lib/api';
 import { env, getTranslation } from '@/lib/server';
@@ -45,6 +46,8 @@ export default async function MatchPage({ params, searchParams }: Props) {
   const viewer = players.find((p) => String(p.user_no) === player);
   const winner = match.score_team0 === match.score_team1 ? null : match.score_team0 > match.score_team1 ? 0 : 1;
   const left = viewer?.team ?? winner ?? 0;
+  // Without the times of a round there is nothing to play.
+  const timed = rounds.some((r) => r.start_ms !== null && r.end_ms !== null);
 
   return (
     <>
@@ -56,27 +59,24 @@ export default async function MatchPage({ params, searchParams }: Props) {
         ]}
       />
       <MatchSummary data={data} left={left} viewerNo={viewer?.user_no} />
-      {match.has_track &&
-        match.arena_x !== null &&
-        match.arena_z !== null &&
-        // Without the times of a round there is nothing to play.
-        rounds.some((r) => r.start_ms !== null && r.end_ms !== null) && (
-          <ReplayPlayer
-            apiUrl={env().apiUrl}
-            matchId={match.match_id}
-            arena={{ x: match.arena_x, z: match.arena_z }}
-            players={players.map((p) => ({
-              user_no: p.user_no,
-              nickname: p.nickname,
-              team: p.team,
-              class_id: p.class_id,
-              skill_branch: p.skill_branch,
-            }))}
-            rounds={rounds}
-            kills={kills}
-            left={left}
-          />
-        )}
+      {match.has_track && match.arena_x !== null && match.arena_z !== null && timed && (
+        <ReplayPlayer
+          apiUrl={env().apiUrl}
+          matchId={match.match_id}
+          arena={{ x: match.arena_x, z: match.arena_z }}
+          players={players.map((p) => ({
+            user_no: p.user_no,
+            nickname: p.nickname,
+            team: p.team,
+            class_id: p.class_id,
+            skill_branch: p.skill_branch,
+          }))}
+          rounds={rounds}
+          kills={kills}
+          left={left}
+        />
+      )}
+      {!match.has_track && timed && <ReplayQueue matchId={match.match_id} />}
       {rounds.length > 0 && <MatchLog rounds={rounds} kills={kills} left={left} />}
     </>
   );
