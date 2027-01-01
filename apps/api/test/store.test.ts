@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as schemas from '../../web/src/lib/api/schemas.ts';
 import { Store } from '../src/collector/store/index.ts';
+import { ReplayJob } from '../../web/src/lib/api/schemas.ts';
+import { replayRoutes } from '../src/auth/replays.ts';
 import { RECORD_NO, rankRow, record, replay } from './fixtures.ts';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -98,6 +100,17 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
     // Queued again, as by a reparse, it starts anew.
     await store.enqueueTrack(REGION, RECORD_NO, '/data/5001.repz');
     assert.equal((await store.claimJob())!.attempts, 1);
+    // By hand: the match waits again, ahead of the others.
+    await rows('update private.match set game_version = 217'); // one the parser knows
+    await rows(`update private.replay_job set status = 'failed'`);
+    const byHand = replayRoutes(store.pool);
+    const ask = async (method = 'GET') =>
+      ReplayJob.parse(await (await byHand.request(`/${job.matchId}`, { method })).json()).state;
+    assert.equal(await ask(), 'failed');
+    assert.equal(await ask('POST'), 'queued');
+    const again = await byHand.request(`/${job.matchId}`, { method: 'POST' });
+    assert.deepEqual(await again.json(), { state: 'queued', already: true });
+    assert.equal((await store.claimJob())!.attempts, 1);
     const series = [1, 0];
     const player = { x: series, z: series, hp: series, mp: series, sp: series, maxHp: 1, maxMp: 1, maxSp: 1 };
     await store.saveTrack(job.matchId, {
@@ -118,6 +131,7 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
     assert.deepEqual(await rows('select skill_id, at_ms from private.skill_use'), [{ skill_id: 92, at_ms: 1200 }]);
     assert.equal((await rows('select has_track from api.matches where region = $1', [REGION]))[0].has_track, true);
     assert.equal(await store.wantsTrack(REGION, RECORD_NO, 100, 6), false, 'it has one');
+    assert.equal(await ask(), 'done');
 
     // A teammate on the rank list is asked for their own change, once.
     await store.saveRankList(REGION, [...list, rankRow(101, 'Bob', 2, null)]);

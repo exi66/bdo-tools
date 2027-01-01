@@ -75,6 +75,9 @@ test('a player link is claimed and confirmed', { skip: !url && 'no database' }, 
         headers: { 'x-user': user, origin, 'content-type': 'application/json' },
         ...(body !== undefined && { body: JSON.stringify(body) }),
       });
+    // Queueing a replay is a right of its own, which admins have.
+    assert.equal((await call('ann', 'POST', '/api/admin/replays/999999')).status, 403);
+    assert.equal((await call('boss', 'POST', '/api/admin/replays/999999')).status, 404);
     // Parsed with the site's own schema, so that the two cannot drift apart.
     const links = async (user: string) => Me.parse(await (await call(user, 'GET', '/api/me')).json()).links;
 

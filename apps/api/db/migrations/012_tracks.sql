@@ -14,6 +14,7 @@ create table private.replay_job (
   retry_at   timestamptz not null default now(),
   path       text, -- the saved file; without one it is downloaded again
   error      text,
+  manual     boolean not null default false, -- asked for by a person: taken first
   updated_at timestamptz not null default now()
 );
 create index on private.replay_job (status, retry_at);

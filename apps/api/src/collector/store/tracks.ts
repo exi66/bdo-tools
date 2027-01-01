@@ -83,7 +83,7 @@ export async function abandonJobs(pool: pg.Pool): Promise<Pick<Job, 'matchId' | 
   return rows.map((r) => ({ matchId: r.match_id, region: r.code, recordNo: r.record_no, path: r.path }));
 }
 
-/** The newest match that is due, hidden from the other workers for a while. */
+/** The newest match that is due, those asked for by hand first, hidden from the other workers for a while. */
 export async function claimJob(pool: pg.Pool): Promise<Job | null> {
   const { rows } = await pool.query(
     `with next as (
@@ -92,7 +92,7 @@ export async function claimJob(pool: pg.Pool): Promise<Job | null> {
        join private.match m on m.id = j.match_id
        join private.region r on r.id = m.region_id
        where j.status = 'pending' and j.retry_at <= now()
-       order by m.played_at desc nulls last limit 1
+       order by j.manual desc, m.played_at desc nulls last limit 1
        for update of j skip locked
      )
      update private.replay_job j set attempts = attempts + 1, retry_at = now() + interval '10 minutes'
