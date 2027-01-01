@@ -182,7 +182,16 @@
     "victim": "Кого",
     "duration": "Длительность",
     "kills": "K",
-    "deaths": "D"
+    "deaths": "D",
+    "replay": "Повтор боя",
+    "watch": "Смотреть бой",
+    "play": "Воспроизвести",
+    "pause": "Пауза",
+    "timeline": "HP команд",
+    "speed": "Скорость",
+    "closeDetails": "Закрыть",
+    "timelineDeath": "Смерть",
+    "timelineEscape": "Резкое уклонение (V)"
   },
   "titles": {
     "ladder": "Ладдер",

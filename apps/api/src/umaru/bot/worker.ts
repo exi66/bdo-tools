@@ -1,6 +1,7 @@
 // New coupons and new lots in the registration queue are sent to their subscribers. The umaru collector
 // publishes them; this only looks at what it has published.
 import { ActivityType, EmbedBuilder, type Client } from 'discord.js';
+import { markSent, unsent } from '../../alerts.ts';
 import { newLots, unixSeconds, type Lot } from '../market.ts';
 import { couponSubscribers, itemSubscribers, snapshots } from '../store.ts';
 import { config, EMBED_COLOR, pool } from './context.ts';
@@ -49,7 +50,16 @@ async function announceLots(client: Client, now: Lot[]): Promise<void> {
   }
 }
 
+/** What the collectors want the admins to know. One that reached nobody is tried again. */
+async function announceAlerts(client: Client): Promise<void> {
+  for (const { key, message } of await unsent(pool)) {
+    const sent = await sendDirect(client, [...config.admins], () => ({ content: message }));
+    if (sent) await markSent(pool, key);
+  }
+}
+
 async function check(client: Client<true>): Promise<void> {
+  await announceAlerts(client);
   const { coupons: codes, queue } = await snapshots(pool);
   if (queue) {
     const next = new Date(queue.updatedAt.getTime() + COLLECT_MS).toLocaleTimeString('ru-RU');

@@ -27,6 +27,7 @@ export const replay: Replay = {
   parserVersion: 1,
   gameVersion: 1,
   durationMs: 300_000,
+  arena: { x: -170963, z: -521750 },
   score: [3, 1],
   winnerTeam: 0,
   rounds: [0, 0, 1, 0].map((winnerTeam, i) => ({

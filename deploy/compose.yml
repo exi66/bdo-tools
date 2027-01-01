@@ -23,6 +23,14 @@ x-collector: &collector
   GUILD_INTERVAL_MINUTES: ${GUILD_INTERVAL_MINUTES:-60}
   REQUEST_DELAY_MS: ${REQUEST_DELAY_MS:-5000}
 
+# Saved replays and what is parsed of them: the collector and the workers agree on it.
+x-replays: &replays
+  KEEP_REPLAYS: ${KEEP_REPLAYS:-false}
+  REPLAY_DIR: /data/replays
+  TRACK_TOP: ${TRACK_TOP:-100}
+  TRACK_KEEP_MONTHS: ${TRACK_KEEP_MONTHS:-6}
+  REPLAY_HOLD_GB: ${REPLAY_HOLD_GB:-5}
+
 services:
   # Brings the database up to date and exits; everything that uses it starts after.
   migrate:
@@ -92,11 +100,23 @@ services:
     profiles: [solare]
     command: ["node", "src/collector/main.ts"]
     environment:
-      <<: [*database, *collector]
+      <<: [*database, *collector, *replays]
       DETAIL_BATCH: ${DETAIL_BATCH:-20}
       MATCH_LIMIT: ${MATCH_LIMIT:-0}
-      KEEP_REPLAYS: ${KEEP_REPLAYS:-false}
-      REPLAY_DIR: /data/replays
+    volumes:
+      - replays:/data
+
+  # Movement and skills of the top players' matches, parsed apart from the collector.
+  replay-worker:
+    <<: [*api, *migrated]
+    profiles: [solare]
+    command: ["node", "src/replay-worker/main.ts"]
+    deploy:
+      replicas: ${REPLAY_WORKERS:-1}
+    environment:
+      <<: [*database, *replays]
+      REGIONS: ${REGIONS:-RU,EU}
+      REQUEST_DELAY_MS: ${REQUEST_DELAY_MS:-5000}
     volumes:
       - replays:/data
 

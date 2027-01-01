@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Crumbs } from '@/components/crumbs';
 import { MatchLog } from '@/components/match/log';
+import { ReplayPlayer } from '@/components/match/player';
 import { MatchSummary } from '@/components/match/summary';
 import { getMatch } from '@/lib/api';
-import { getTranslation } from '@/lib/server';
+import { env, getTranslation } from '@/lib/server';
 
 type Props = {
   params: Promise<{ matchId: string }>;
@@ -55,6 +56,27 @@ export default async function MatchPage({ params, searchParams }: Props) {
         ]}
       />
       <MatchSummary data={data} left={left} viewerNo={viewer?.user_no} />
+      {match.has_track &&
+        match.arena_x !== null &&
+        match.arena_z !== null &&
+        // Without the times of a round there is nothing to play.
+        rounds.some((r) => r.start_ms !== null && r.end_ms !== null) && (
+          <ReplayPlayer
+            apiUrl={env().apiUrl}
+            matchId={match.match_id}
+            arena={{ x: match.arena_x, z: match.arena_z }}
+            players={players.map((p) => ({
+              user_no: p.user_no,
+              nickname: p.nickname,
+              team: p.team,
+              class_id: p.class_id,
+              skill_branch: p.skill_branch,
+            }))}
+            rounds={rounds}
+            kills={kills}
+            left={left}
+          />
+        )}
       {rounds.length > 0 && <MatchLog rounds={rounds} kills={kills} left={left} />}
     </>
   );

@@ -153,6 +153,10 @@ In `.env` locally, in the environment of the Compose service in Dokploy.
 | `DETAIL_BATCH`          | `20`                | most matches in one details request                                                |
 | `MATCH_LIMIT`           | `0`                 | queue only the newest N matches of a rank list; `0` queues all, see below          |
 | `KEEP_REPLAYS`          | `false`             | keep `.repz` files (3-6 MB each) to parse them again                               |
+| `TRACK_TOP`             | `100`               | replay player for matches with someone of this top of the rank list; `0` is off    |
+| `TRACK_KEEP_MONTHS`     | `6`                 | how long movement and skills are kept                                              |
+| `REPLAY_HOLD_GB`        | `5`                 | room for replays the parser cannot be trusted with, see below                      |
+| `REPLAY_WORKERS`        | `1`                 | processes parsing movement and skills                                              |
 | `COMPOSE_PROFILES`      |                     | which of `solare`, `sieges`, `umaru` (collectors) and `bot` run                    |
 | `API_BIND`, `API_PORT`  | `127.0.0.1`, `3000` | where the API listens; `0.0.0.0` exposes it                                        |
 
@@ -164,6 +168,19 @@ Each region is collected independently and every table is keyed by region.
 With `KEEP_REPLAYS=true` files are written to `<region>/<record number>.repz` in the Docker volume
 `replays` (`/data/replays` inside `collector-solare`), or to `apps/api/data/replays` without Docker. Copy them
 out with `docker compose cp collector-solare:/data/replays ./replays`.
+
+## Replay player
+
+Where everyone was, their HP, mana, stamina and skills are read from the player files of a replay by
+`replay-worker` (profile `solare`, `pnpm --filter api replay-worker` without Docker), apart from the collector.
+Matches parsed before are queued with `docker compose exec replay-worker node src/replay-worker/backfill.ts`.
+
+## A new replay format
+
+A replay of an unknown game version, or one that fails to parse or does not look like a match, is kept in
+`<REPLAY_DIR>/hold` even with `KEEP_REPLAYS=false`, up to `REPLAY_HOLD_GB`; what is held is never pushed out.
+The bot tells `ADMIN_DISCORD_IDS` once. While the version is unknown the oldest matches are taken first, as the
+CDN deletes them first. After the parser is fixed, `reparse` reads the held files.
 
 ## Failures and bot protection
 

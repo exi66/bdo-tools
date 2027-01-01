@@ -76,7 +76,37 @@ export const Match = z.object({
   duration_ms: z.number().nullable(),
   score_team0: z.number(),
   score_team1: z.number(),
+  /** The centre of the arena in game coordinates. */
+  arena_x: z.number().nullable(),
+  arena_z: z.number().nullable(),
+  has_track: z.boolean(),
 });
+
+const Series = z.array(z.number());
+
+/** Where everyone was and what they had, every `step` ms; each value is the difference from the one before. */
+export const MatchTrack = z.object({
+  match_id: z.number(),
+  data: z.object({
+    step: z.number(),
+    players: z.array(
+      z.object({
+        userNo: z.number(),
+        x: Series,
+        z: Series,
+        hp: Series,
+        mp: Series,
+        sp: Series,
+        maxHp: z.number(),
+        maxMp: z.number(),
+        maxSp: z.number(),
+        /** `[at, skill id, level]` */
+        skills: z.array(z.tuple([z.number(), z.number(), z.number()])),
+      }),
+    ),
+  }),
+});
+export type MatchTrack = z.infer<typeof MatchTrack>;
 
 export const MatchMember = MatchPlayer.extend({
   user_no: z.number(),

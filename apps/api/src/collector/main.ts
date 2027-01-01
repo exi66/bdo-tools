@@ -1,8 +1,8 @@
 // The collector of the Arena. One independent loop per region: rank list when due, then a batch of match details, then one replay.
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { KNOWN_GAME_VERSION } from '../parser/index.ts';
 import { loadConfig } from './config.ts';
+import { ReplayFiles } from './files.ts';
 import { downloadReplay, GameApi } from './game.ts';
 import { guard } from './guard.ts';
 import { processReplay } from './replay.ts';
@@ -13,6 +13,7 @@ const IDLE_MS = 30_000;
 const config = loadConfig();
 const store = new Store(process.env.DATABASE_URL);
 const stop = new AbortController();
+const files = new ReplayFiles(config.replayDir, config.holdBytes);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => stop.abort());
 
@@ -69,13 +70,32 @@ async function collectReplay(region: string): Promise<boolean> {
   }
 
   // Saved before parsing, so that a parser bug does not lose a replay the CDN will delete.
-  let path: string | null = null;
-  if (config.keepReplays) {
-    await mkdir(join(config.replayDir, region), { recursive: true });
-    path = join(config.replayDir, region, `${Number(recordNo)}.repz`);
-    await writeFile(path, file.data);
+  const path = config.keepReplays ? await files.save(region, recordNo, file.data, file.uploadedAt) : null;
+  const saved = await processReplay(
+    store,
+    region,
+    recordNo,
+    { ...file, path },
+    (message) => log(region, message),
+    () => files.hold(region, recordNo, file.data, file.uploadedAt),
+  );
+
+  // A try that failed may have left the file held.
+  if (saved?.replay.gameVersion === KNOWN_GAME_VERSION && !(saved.path && files.isHeld(saved.path))) {
+    if (await files.dropHeld(region, recordNo)) await store.clearAlert('hold-full');
   }
-  await processReplay(store, region, recordNo, { ...file, path }, (message) => log(region, message));
+
+  // Movement and skills are left to the replay workers.
+  if (
+    saved?.replay.gameVersion === KNOWN_GAME_VERSION &&
+    (await store.wantsTrack(region, recordNo, config.trackTop, config.trackKeepMonths))
+  ) {
+    await store.enqueueTrack(
+      region,
+      recordNo,
+      saved.path ?? (await files.save(region, recordNo, file.data, file.uploadedAt)),
+    );
+  }
   return true;
 }
 
