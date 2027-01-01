@@ -6,9 +6,13 @@ import L from 'leaflet';
 import { SwordIcon, XIcon } from 'lucide-react';
 import { memo, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { MapContainer, Marker, Polyline, TileLayer, useMap } from 'react-leaflet';
+import { useTranslation } from 'react-i18next';
+import { ImageOverlay, MapContainer, Marker, Polyline, TileLayer, useMap } from 'react-leaflet';
+import { Hint } from '@/components/hint';
+import { Button } from '@/components/ui/button';
+import { toastError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
-import { TILE_BOUNDS, TILE_NATIVE_ZOOM, TILE_URL } from '@/sieges/map/constants';
+import { GITHUB_TILE_URL, TILE_BOUNDS, TILE_NATIVE_ZOOM, TILE_URL } from '@/sieges/map/constants';
 import { gameToLatLng } from '@/sieges/map/coordinates';
 import { Details } from './details';
 import { ESCAPE, escapeOf, jumps, placeAt, sampleAt, teamColor, type Fighter, type Moment } from './data';
@@ -23,6 +27,8 @@ const TRAIL = [
   { weight: 2.5, opacity: 0.5 },
   { weight: 3.5, opacity: 0.8 },
 ];
+/** Where it is kept between visits whether the sharper picture is wanted; it is unless said otherwise. */
+const AI_KEY = 'replay-ai';
 /** The size of a portrait: a share of the map's width. */
 const PIN = { '--pin': 'max(16px, 4.2cqw)' } as CSSProperties;
 
@@ -70,6 +76,65 @@ const Cross = memo(function Cross({ x, z, color }: { x: number; z: number; color
     </Pin>
   );
 });
+
+/** The map under the arena: from our server, from GitHub Pages once that fails, and an error if both do. */
+function Tiles() {
+  const { t } = useTranslation();
+  const [spare, setSpare] = useState(false);
+  const events = useMemo(
+    () => ({
+      // The failed address tells the source: tiles asked for before the switch may still answer after it.
+      tileerror: ({ tile }: L.TileErrorEvent) => {
+        if (tile.src.startsWith(GITHUB_TILE_URL.split('{')[0]!)) toastError(t('match.mapError'));
+        else setSpare(true);
+      },
+    }),
+    [t],
+  );
+
+  return (
+    <TileLayer
+      noWrap
+      bounds={TILE_BOUNDS}
+      url={spare ? GITHUB_TILE_URL : TILE_URL}
+      maxNativeZoom={TILE_NATIVE_ZOOM}
+      opacity={0.7}
+      eventHandlers={events}
+    />
+  );
+}
+
+/**
+ * Sharper pictures of the arenas met so far, by their centres: a square of 192 pixels of the level 7 tiles around
+ * the centre, made four times as large by Real-ESRGAN (realesrgan-x4plus).
+ */
+const PICTURES = [
+  [533329, 532306],
+  [408198, -201471],
+  [-170963, -521750],
+  [-441737, -541432],
+  [454190, -294844],
+] as const;
+
+const pictureOf = (arena: { x: number; z: number }) =>
+  PICTURES.find(([x, z]) => Math.hypot(x - arena.x, z - arena.z) < 1000);
+
+/** In place of the tiles. */
+function Picture({ centre: [x, z] }: { centre: (typeof PICTURES)[number] }) {
+  // The corners of the square that was cut, on whole pixels of the tiles: one of them is 100 game units.
+  const left = Math.round((34304 + 0.02 * x) / 2) - 96;
+  const top = Math.round((36096 - 0.02 * z) / 2) - 96;
+  const corner = (px: number, py: number) => point((px * 2 - 34304) / 0.02, (36096 - py * 2) / 0.02);
+
+  return (
+    <ImageOverlay
+      url={`/arena/maps/${x}_${z}.webp`}
+      bounds={[corner(left, top), corner(left + 192, top + 192)]}
+      // As dim as the tiles.
+      className="brightness-70"
+    />
+  );
+}
 
 /** Keeps the whole arena in view as the map changes its size. */
 function Fit({ bounds }: { bounds: Point[] }) {
@@ -231,6 +296,10 @@ export function ReplayMap({
     () => [point(arena.x - VIEW, arena.z - VIEW), point(arena.x + VIEW, arena.z + VIEW)],
     [arena.x, arena.z],
   );
+  const { t } = useTranslation();
+  const [ai, setAi] = useState(() => localStorage.getItem(AI_KEY) !== '0');
+  useEffect(() => localStorage.setItem(AI_KEY, ai ? '1' : '0'), [ai]);
+  const picture = pictureOf(arena);
   const { fighters, kills, left, step, from, at } = moment;
   const now = sampleAt(moment, at);
   const start = Math.max(sampleAt(moment, from), now - TRAIL_MS / step);
@@ -257,7 +326,7 @@ export function ReplayMap({
           attributionControl={false}
         >
           <Fit bounds={bounds} />
-          <TileLayer noWrap bounds={TILE_BOUNDS} url={TILE_URL} maxNativeZoom={TILE_NATIVE_ZOOM} opacity={0.7} />
+          {ai && picture ? <Picture centre={picture} /> : <Tiles />}
           {/* The dead have no trail. */}
           {fighters.map((f) =>
             f.hp[now] === 0 ? null : (
@@ -302,6 +371,24 @@ export function ReplayMap({
               .filter((f) => f.user_no === selected)
               .map((f) => <Popup key={f.user_no} at={spot(f, moment)} fighter={f} moment={moment} onClose={onClose} />)}
         </MapContainer>
+      </div>
+      <div className="absolute bottom-2 left-2 z-10">
+        <Hint label={t(picture ? 'match.aiMap' : 'match.aiMapMissing')}>
+          {/* A disabled button takes no pointer, the hint is on what holds it. */}
+          <span className="block">
+            <Button
+              size="xs"
+              variant="outline"
+              aria-label={t('match.aiMap')}
+              aria-pressed={ai && picture !== undefined}
+              disabled={!picture}
+              onClick={() => setAi(!ai)}
+              className="aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background"
+            >
+              AI
+            </Button>
+          </span>
+        </Hint>
       </div>
       <ul className="absolute top-2 right-2 z-10 flex flex-col items-end gap-1">
         {feed.map((k) => (

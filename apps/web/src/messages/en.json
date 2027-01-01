@@ -195,7 +195,10 @@
     "queue": "Create the replay",
     "queued": "The replay is queued",
     "queueGone": "The replay of this match is no longer available",
-    "alreadyQueued": "The replay is already queued"
+    "alreadyQueued": "The replay is already queued",
+    "mapError": "The map could not be loaded",
+    "aiMap": "AI upscaled map",
+    "aiMapMissing": "No upscaled map of this arena"
   },
   "titles": {
     "ladder": "Ladder",
