@@ -16,7 +16,8 @@ API and the replay format. UI text is Russian and English; code, comments and RE
   service, Dokploy reads it from `main`; `docker-compose.yml` is that plus `deploy/local.yml`.
 
 Each service has its own collector process (`src/collector` the Arena's, `src/sieges/collector.ts`,
-`src/umaru/collector.ts`); `COMPOSE_PROFILES` says which of them and the bot run. The bot reads what umaru's collector published.
+`src/umaru/collector.ts`); `COMPOSE_PROFILES` says which of them and the bot run. The Arena also has
+`src/replay-worker`: the heavy parsing of replays, fed by a queue in the database. The bot reads what umaru's collector published.
 
 ## Commands
 

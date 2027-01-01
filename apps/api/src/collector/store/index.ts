@@ -1,10 +1,12 @@
 // All SQL the collector runs, one module per step.
 import pg from 'pg';
+import * as alerts from '../../alerts.ts';
 import * as guilds from './guilds.ts';
 import * as rankList from './rank-list.ts';
 import * as ratings from './ratings.ts';
 import * as records from './records.ts';
 import * as replays from './replays.ts';
+import * as tracks from './tracks.ts';
 
 /** The steps' functions, bound to one pool. */
 export class Store {
@@ -36,4 +38,20 @@ export class Store {
   markReplayError = this.bind(replays.markReplayError);
   saveReplay = this.bind(replays.saveReplay);
   outdatedReplays = this.bind(replays.outdatedReplays);
+  postponeReplay = this.bind(replays.postponeReplay);
+  setReplayPath = this.bind(replays.setReplayPath);
+
+  wantsTrack = this.bind(tracks.wantsTrack);
+  enqueueTrack = this.bind(tracks.enqueueTrack);
+  enqueueParsed = this.bind(tracks.enqueueParsed);
+  abandonJobs = this.bind(tracks.abandonJobs);
+  claimJob = this.bind(tracks.claimJob);
+  saveTrack = this.bind(tracks.saveTrack);
+  expireJob = this.bind(tracks.expireJob);
+  failJob = this.bind(tracks.failJob);
+  moveFile = this.bind(tracks.moveFile);
+  purgeTracks = this.bind(tracks.purgeTracks);
+
+  alert = this.bind(alerts.raise);
+  clearAlert = this.bind(alerts.clear);
 }

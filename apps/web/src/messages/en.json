@@ -182,7 +182,16 @@
     "victim": "Victim",
     "duration": "Duration",
     "kills": "K",
-    "deaths": "D"
+    "deaths": "D",
+    "replay": "Replay",
+    "watch": "Watch the battle",
+    "play": "Play",
+    "pause": "Pause",
+    "timeline": "Team HP",
+    "speed": "Speed",
+    "closeDetails": "Close",
+    "timelineDeath": "Death",
+    "timelineEscape": "Emergency Escape (V)"
   },
   "titles": {
     "ladder": "Ladder",

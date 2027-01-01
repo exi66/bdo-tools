@@ -37,6 +37,11 @@ export function loadConfig() {
     matchLimit: Math.floor(number('MATCH_LIMIT', 0, 0)),
     keepReplays: process.env.KEEP_REPLAYS === 'true',
     replayDir: process.env.REPLAY_DIR || './data/replays',
+    // Movement and skills are parsed for matches with someone of this top of the rank list; 0 turns it off.
+    trackTop: Math.floor(number('TRACK_TOP', 100, 0)),
+    trackKeepMonths: Math.floor(number('TRACK_KEEP_MONTHS', 6, 1)),
+    // Room for the replays the parser cannot be trusted with.
+    holdBytes: number('REPLAY_HOLD_GB', 5, 0) * 1024 ** 3,
   };
 }
 

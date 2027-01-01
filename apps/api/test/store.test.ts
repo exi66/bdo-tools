@@ -20,6 +20,7 @@ const VIEWS = {
   class_stats: schemas.ClassStats,
   seasons: schemas.Season,
   guild_holdings: schemas.GuildHolding,
+  match_tracks: schemas.MatchTrack,
 };
 
 test('matches go from the rank list to the API views', { skip: !url && 'no database' }, async () => {
@@ -79,6 +80,44 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
     assert.equal(members.length, 6);
     assert.deepEqual(members[0], { nickname: 'Ann', won: true, rating_change: 12 });
     assert.equal((await rows('select rating from api.leaderboard where region = $1', [REGION]))[0].rating, 1512);
+
+    // The match of a top player waits for a worker, whose track is kept for some months.
+    assert.equal(await store.wantsTrack(REGION, RECORD_NO, 0, 6), false);
+    assert.equal(await store.wantsTrack(REGION, RECORD_NO, 100, 6), true);
+    await store.enqueueTrack(REGION, RECORD_NO, '/data/5001.repz');
+    const job = (await store.claimJob())!;
+    assert.deepEqual([job.recordNo, job.path], [RECORD_NO, '/data/5001.repz']);
+    assert.equal(await store.claimJob(), null, 'a claimed job is not handed out twice');
+    // A job whose worker dies every time says nothing: after its attempts it is given up.
+    assert.deepEqual(await store.abandonJobs(), [], 'it may still be running');
+    await rows('update private.replay_job set attempts = 4, retry_at = now()');
+    assert.deepEqual(await store.abandonJobs(), [
+      { matchId: job.matchId, region: REGION, recordNo: RECORD_NO, path: '/data/5001.repz' },
+    ]);
+    assert.equal(await store.claimJob(), null);
+    // Queued again, as by a reparse, it starts anew.
+    await store.enqueueTrack(REGION, RECORD_NO, '/data/5001.repz');
+    assert.equal((await store.claimJob())!.attempts, 1);
+    const series = [1, 0];
+    const player = { x: series, z: series, hp: series, mp: series, sp: series, maxHp: 1, maxMp: 1, maxSp: 1 };
+    await store.saveTrack(job.matchId, {
+      step: 250,
+      players: [{ userNo: 100, ...player, skills: [[1200, 92, 1], [1300, 5, 1]] }], // prettier-ignore
+    }, { x: 10, z: 20 }); // prettier-ignore
+    assert.deepEqual(await rows('select arena_x, arena_z from private.match'), [{ arena_x: 10, arena_z: 20 }]);
+    // An alert is raised once, and again by a newer parser.
+    await store.alert('version:1', 'a', 4);
+    await rows('update private.alert set sent_at = now()');
+    await store.alert('version:1', 'b', 4);
+    assert.equal((await rows('select sent_at is null as unsent from private.alert'))[0].unsent, false);
+    await store.alert('version:1', 'c', 5);
+    assert.deepEqual(await rows('select message, parser_version, sent_at from private.alert'), [
+      { message: 'c', parser_version: 5, sent_at: null },
+    ]);
+    await store.clearAlert('version:1');
+    assert.deepEqual(await rows('select skill_id, at_ms from private.skill_use'), [{ skill_id: 92, at_ms: 1200 }]);
+    assert.equal((await rows('select has_track from api.matches where region = $1', [REGION]))[0].has_track, true);
+    assert.equal(await store.wantsTrack(REGION, RECORD_NO, 100, 6), false, 'it has one');
 
     // A teammate on the rank list is asked for their own change, once.
     await store.saveRankList(REGION, [...list, rankRow(101, 'Bob', 2, null)]);
@@ -160,6 +199,9 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
       assert.ok(answer?.length, `${view} is empty`);
       for (const row of answer) schema.parse(row);
     }
+    await rows(`update private.match set played_at = now() - interval '7 months'`);
+    assert.equal(await store.purgeTracks(6), 1);
+    assert.equal((await rows('select count(*)::int as n from private.skill_use'))[0].n, 0);
   } finally {
     await store.pool.end();
   }

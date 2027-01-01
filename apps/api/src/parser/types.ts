@@ -27,6 +27,8 @@ export interface Replay {
   parserVersion: number;
   gameVersion: number | null;
   durationMs: number | null;
+  /** Centre of the arena in game coordinates. */
+  arena: { x: number; z: number } | null;
   /** Rounds won by team 0 and team 1. */
   score: [number, number] | null;
   winnerTeam: Team | null;

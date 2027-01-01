@@ -17,6 +17,8 @@
     "collect:umaru": "node src/umaru/collector.ts",
     "auth": "node src/auth/main.ts",
     "reparse": "node src/collector/reparse.ts",
+    "replay-worker": "node src/replay-worker/main.ts",
+    "tracks:backfill": "node src/replay-worker/backfill.ts",
     "bot": "node src/umaru/bot/main.ts",
     "lint": "cd ../.. && oxlint -c apps/api/.oxlintrc.json apps/api",
     "format": "prettier --write .",

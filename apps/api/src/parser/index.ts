@@ -6,8 +6,20 @@ import type { Player, Replay } from './types.ts';
 export type * from './types.ts';
 
 /** Bump when the output changes so stored replays get parsed again. */
-export const PARSER_VERSION = 3;
-const KNOWN_GAME_VERSION = 217;
+export const PARSER_VERSION = 4;
+export const KNOWN_GAME_VERSION = 217;
+// The arena's centre follows the roster of six: x, height, z.
+const ARENA_AT = 1199;
+
+/** Read on its own, to name a version of which nothing else can be parsed. */
+export function gameVersionOf(repz: Buffer): number | null {
+  try {
+    const entry = readContainer(repz).get('version.rep');
+    return entry ? decodeRecord(entry.read()).readUInt32LE(4) : null;
+  } catch {
+    return null;
+  }
+}
 
 export function parseReplay(repz: Buffer): Replay {
   const entries = readContainer(repz);
@@ -51,6 +63,12 @@ export function parseReplay(repz: Buffer): Replay {
 
   const players: Player[] = roster.map((entry) => ({ ...entry, character: starts.get(entry.nickname) ?? null }));
 
+  const arena = attempt('arena', null, () => {
+    if (gameVersion !== KNOWN_GAME_VERSION || roster.length !== 6) return null;
+    const info = record('instanceInfo');
+    return { x: Math.round(info.readFloatLE(ARENA_AT)), z: Math.round(info.readFloatLE(ARENA_AT + 8)) };
+  });
+
   const score = scores.at(-1) ?? null;
   const winnerTeam = !score || score[0] === score[1] ? null : score[0] > score[1] ? 0 : 1;
 
@@ -58,6 +76,7 @@ export function parseReplay(repz: Buffer): Replay {
     parserVersion: PARSER_VERSION,
     gameVersion,
     durationMs,
+    arena,
     score,
     winnerTeam,
     rounds,
