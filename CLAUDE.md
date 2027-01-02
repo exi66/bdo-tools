@@ -69,7 +69,7 @@ have every permission. A new part of `/api/admin` must be listed in `ADMIN_AREAS
   adds the `--win` and `--loss` colours (with their `--color-*`) to them: keep these when updating the theme.
 - Class art is the game's (`public/portraits`, `public/stances`, the symbols in `src/assets/classes`); use the symbols
   through `components/class-name.tsx`, a new class is also named in `components/class-icons.ts`.
-- An imported `.svg` is a component (SVGR, `next.config.ts`). Files of `public/` are by tool: `solare/`, `sieges/`.
+- An imported `.svg` is a component (SVGR without SVGO, `svg-loader.mjs`): keep the files clean. Files of `public/` are by tool: `solare/`, `sieges/`.
 - The ranks' medals (`public/solare/tiers`, thresholds in `lib/tiers.ts`) and the stance symbols are the client's too:
   `ui_texture/combine/icon/tier` and `combine_etc_solare_war_01.dds`.
 - Every user-facing string goes through `t()`; `ru.json` and `en.json` have the same keys.
