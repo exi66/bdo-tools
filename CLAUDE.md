@@ -19,6 +19,23 @@ Each service has its own collector process (`src/collector` the Arena's, `src/si
 `src/umaru/collector.ts`); `COMPOSE_PROFILES` says which of them and the bot run. The Arena also has
 `src/replay-worker`: the heavy parsing of replays, fed by a queue in the database. The bot reads what umaru's collector published.
 
+`src/rotation` is one process that removes whatever has been kept long enough (replay files, tracks); a new kind of
+it is one more entry of its list.
+
+## Errors
+
+Every process tells what went wrong through `apps/api/src/report.ts`: `report(source, error)` logs it and sends it to
+the Discord webhook `ALERT_WEBHOOK_URL`, the same one at most once an hour; each entry point calls `reportCrashes`.
+What admins should hear once whatever restarts is `alerts.ts` (kept in the database). The bot does not send alerts.
+
+## Replays
+
+- Files are in `<REPLAY_DIR>/<region>/`, `hold/` (the parser could not be trusted with them) and `favorites/` (a
+  volume of its own, mounted at `<REPLAY_DIR>/favorites`). `collector/files.ts` is the only place that knows.
+- The player is `components/match/replay/`: React for what lies over the view, plain three.js in `stage.ts`. Its keys
+  are `use-keys.ts` and are listed in `keys-dialog.tsx`; a button with a key names it in its hint.
+- The arena models (`public/arena/3d/<x>_<z>.glb`, the centre of the arena) are made by bdo-arena-3d from the client.
+
 ## Commands
 
 ```
