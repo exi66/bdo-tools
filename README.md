@@ -185,9 +185,8 @@ Matches parsed before are queued with `docker compose exec replay-worker node sr
 their saved files.
 
 The site plays a match back over a 3D model of the arena, `<x>_<z>.glb` of its centre, made from the game client
-by bdo-arena-3d. The models are the game's and are not in this repository: put them in
-`apps/web/public/arena/3d/` for a local run, or serve them elsewhere (with CORS) and build the site with
-`NEXT_PUBLIC_ARENA_URL`. Without a model the players are shown over a grid.
+by bdo-arena-3d. The models are in `apps/web/public/arena/3d/`; to serve them from elsewhere (with CORS),
+build the site with `NEXT_PUBLIC_ARENA_URL`. Without a model the players are shown over a grid.
 
 ## A new replay format
 
