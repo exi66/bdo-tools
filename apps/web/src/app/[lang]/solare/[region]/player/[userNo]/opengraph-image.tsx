@@ -1,7 +1,7 @@
 // The picture of a link to this page: the profile as a phone shows it, in tiles.
 import { ImageResponse } from 'next/og';
 import { fraction, percent } from '@/lib/format';
-import { classTitle } from '@/lib/game';
+import { classLabel, stanceIcon } from '@/lib/game';
 import { BACKGROUND, card, dataUrl, DIM, fonts, LOSS, MUTED, size, TEXT, WIN } from '@/lib/og';
 import { getTranslation, regionOf } from '@/lib/server';
 import { load, total } from '@/lib/player-data';
@@ -21,7 +21,12 @@ export default async function Image({ params }: Props) {
   // A class added to the game has no art yet.
   const art = async (type: string, ...file: string[]) => dataUrl(type, ...file).catch(() => null);
   const portrait = main && (await art('image/png', 'portraits', `circle_${main.class_id}.png`));
-  const symbol = main && (await art('image/svg+xml', 'classes', `${main.class_id}.svg`));
+  // As the site names a class: by the symbol of the stance, or of the class while none is chosen. The renderer reads no
+  // WebP, so the symbols of the stances are kept as PNG as well.
+  const stance = main && stanceIcon(main.class_id, main.skill_branch)?.replace('.webp', '.png').slice(1).split('/');
+  const symbol =
+    main &&
+    (stance ? await art('image/png', ...stance) : await art('image/svg+xml', 'classes', `${main.class_id}.svg`));
 
   const deaths = total(player, 'avg_deaths');
   const rating = standing?.rating ?? player.totals[0]?.last_rating;
@@ -62,8 +67,8 @@ export default async function Image({ params }: Props) {
           <div style={{ display: 'flex', fontSize: 32, color: MUTED }}>{`${region} · bdo.exi.moe`}</div>
           {main && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 32, color: MUTED }}>
-              {symbol && <img alt="" src={symbol} width={44} height={44} />}
-              <div style={{ display: 'flex' }}>{classTitle(lng, main.class_id, main.skill_branch)}</div>
+              {symbol && <img alt="" src={symbol} width={stance ? 36 : 44} height={44} />}
+              <div style={{ display: 'flex' }}>{classLabel(lng, main.class_id)}</div>
             </div>
           )}
         </div>

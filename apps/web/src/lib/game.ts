@@ -28,8 +28,3 @@ export function stanceIcon(classId: number, branch: number) {
   const own = key === 'ascension' || classId === 29;
   return `/arena/stances/${own ? classId : key}.webp`;
 }
-
-/** The class with its stance, as the game writes it. */
-export function classTitle(lng: Language, classId: number, branch: number): string {
-  return `[${stanceLabel(lng, classId, branch)}] ${classLabel(lng, classId)}`;
-}
