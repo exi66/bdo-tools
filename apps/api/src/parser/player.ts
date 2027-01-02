@@ -115,15 +115,13 @@ export function parsePlayer(buf: Buffer, userNo: number, durationMs: number): Pl
   };
 }
 
-/** `players` are those of the parsed replay: their ids name the files. */
+/** `players` are those of the parsed replay: their ids name the files. A replay may hold none of somebody. */
 export function parseTrack(repz: Buffer, players: { id: number; userNo: number }[], durationMs: number): Track {
   const entries = readContainer(repz);
-  return {
-    step: TRACK_STEP_MS,
-    players: players.map((p) => {
-      const entry = entries.get(`${p.id}.rep`);
-      if (!entry) throw new Error(`${p.id}.rep is missing`);
-      return parsePlayer(decodeRecord(entry.read()), p.userNo, durationMs);
-    }),
-  };
+  const tracks = players.flatMap((p) => {
+    const entry = entries.get(`${p.id}.rep`);
+    return entry ? [parsePlayer(decodeRecord(entry.read()), p.userNo, durationMs)] : [];
+  });
+  if (!tracks.length) throw new Error('no player files');
+  return { step: TRACK_STEP_MS, players: tracks };
 }

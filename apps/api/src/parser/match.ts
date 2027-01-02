@@ -6,6 +6,8 @@ const PLAYER_START = 6;
 const PLAYER_SIZE = 192;
 // Each team is followed by four floats (apparently its spawn point).
 const TEAM_GAP = 16;
+/** Three against three. What follows the last block may read like one. */
+const ROSTER_SIZE = 6;
 
 export interface RosterEntry {
   id: number;
@@ -38,11 +40,11 @@ export function parseRoster(buf: Buffer, hasPlayerFile: (id: number) => boolean)
   const isPlayer = (at: number) => {
     if (at + PLAYER_SIZE > buf.length || !NAME.test(wstr(buf, at))) return false;
     if (hasPlayerFile(u64(buf, at + 78))) return true;
-    const userNo = u64(buf, at + 62);
-    return userNo > 0 && userNo < 2 ** 32 && buf.readUInt8(at + 180) <= 1;
+    const small = (value: number) => value > 0 && value < 2 ** 32;
+    return small(u64(buf, at + 62)) && small(u64(buf, at + 78)) && buf.readUInt8(at + 180) <= 1;
   };
   let at = PLAYER_START;
-  while (isPlayer(at) || isPlayer((at += TEAM_GAP))) {
+  while (roster.length < ROSTER_SIZE && (isPlayer(at) || isPlayer((at += TEAM_GAP)))) {
     const id = u64(buf, at + 78);
     const nickname = wstr(buf, at);
     const classRank = buf.readInt32LE(at + 86);

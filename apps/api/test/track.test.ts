@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { ReplayFiles } from '../src/collector/files.ts';
 import { parsePlayer } from '../src/parser/player.ts';
 import { nameFiles } from '../src/parser/index.ts';
+import { parseRoster } from '../src/parser/match.ts';
 
 // A player file with three points of the way and one or two records in every section read.
 function playerFile(): Buffer {
@@ -107,4 +108,21 @@ test('a player who came back is given the file that nobody else claims', () => {
   // With two lost there is no telling whose is whose.
   nameFiles(roster, ['5.rep', '6.rep'], warnings);
   assert.deepEqual(warnings, ['no player file of stayed, returned']);
+});
+
+test('the roster ends with its sixth player, whatever follows', () => {
+  const buf = Buffer.alloc(6 + 7 * 192 + 16);
+  const block = (at: number, n: number) => {
+    buf.write(`player${n}`, at, 'utf16le');
+    buf.writeBigUInt64LE(BigInt(n), at + 62);
+    buf.writeBigUInt64LE(BigInt(100 + n), at + 78);
+    buf.writeUInt8(n > 3 ? 1 : 0, at + 180);
+  };
+  for (let n = 1; n <= 7; n++) block(6 + (n - 1) * 192 + (n > 3 ? 16 : 0), n);
+  // The last one has no file, as one who left may have none.
+  const roster = parseRoster(buf, (id) => id < 106);
+  assert.deepEqual(
+    roster.map((p) => p.userNo),
+    [1, 2, 3, 4, 5, 6],
+  );
 });
