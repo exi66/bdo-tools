@@ -209,6 +209,7 @@
     "queued": "The replay is queued",
     "queueGone": "The replay of this match is no longer available",
     "alreadyQueued": "The replay is already queued",
+    "loadingArena": "Loading the arena {{percent}}",
     "noModel": "There is no 3D model of this arena",
     "noWebgl": "This browser cannot show 3D"
   },

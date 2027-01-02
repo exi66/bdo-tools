@@ -6,9 +6,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { Spinner } from '@/components/ui/spinner';
 import { toastError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
+import { Loader } from '@/sieges/components/loader';
 import { Details } from './details';
 import { arenaOf, escaping, jumps, placeAt, sampleAt, teamColor, type Fighter, type Moment } from './data';
 import { Badge, KillFeed, Portrait } from './markers';
@@ -170,10 +170,11 @@ export function ReplayScene({
   onPick: (userNo: number) => void;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
-  const [loading, setLoading] = useState(true);
+  // The share of the model that has come; `null` once there is nothing to wait for.
+  const [progress, setProgress] = useState<number | null>(0);
   // Counts the moves of the camera: what is placed by the screen is placed again.
   const [, setView] = useState(0);
   // Until the model says otherwise, the ground is where the first of the fighters stands.
@@ -193,7 +194,7 @@ export function ReplayScene({
       const known = arenaOf(arena);
       try {
         if (!known) throw new Error('an arena not met before');
-        await made.load(`${ARENA_URL}/${known[0]}_${known[1]}.glb`);
+        await made.load(`${ARENA_URL}/${known[0]}_${known[1]}.glb`, (share) => !gone && setProgress(share));
       } catch {
         if (gone) return;
         made.blank();
@@ -201,7 +202,7 @@ export function ReplayScene({
       }
       if (!gone) setStage(made);
     };
-    void open().finally(() => !gone && setLoading(false));
+    void open().finally(() => !gone && setProgress(null));
     return () => {
       gone = true;
       setStage(null);
@@ -232,7 +233,13 @@ export function ReplayScene({
       style={PIN}
     >
       <div ref={host} className="absolute inset-0 overflow-hidden" />
-      {loading && <Spinner className="absolute top-1/2 left-1/2 -translate-1/2" />}
+      {progress !== null && (
+        <Loader
+          label={t('match.loadingArena', {
+            percent: progress ? new Intl.NumberFormat(i18n.language, { style: 'percent' }).format(progress) : '…',
+          })}
+        />
+      )}
       {stage && (
         <>
           {kills.map((k) => {

@@ -6,6 +6,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { download } from './download';
 
 /** A point of the game: east, up and north, in its units (centimetres). */
 export type Spot = [number, number, number];
@@ -191,8 +192,8 @@ export class Stage {
   }
 
   /** Puts the arena under the players. */
-  async load(url: string) {
-    const gltf = await new GLTFLoader().loadAsync(url);
+  async load(url: string, onProgress: (share: number) => void) {
+    const gltf = await new GLTFLoader().parseAsync(await download(url, onProgress), '');
     if (this.disposed) return;
     const { centre, base } = gltf.asset.extras as { centre: [number, number]; base: number };
     this.origin = [centre[0], base, centre[1]];
