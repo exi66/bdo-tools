@@ -8,3 +8,5 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 *.log
+# Arena models made by bdo-arena-3d out of the game: not ours to publish.
+/apps/web/public/arena/3d/

@@ -5,9 +5,12 @@ import { Agent, request } from 'node:https';
 import pg from 'pg';
 import { parseCoupons, parseWaitList } from './market.ts';
 import { publish } from './store.ts';
+import { report, reportCrashes } from '../report.ts';
 
 const TIMEOUT_MS = 15_000;
 const INTERVAL_MS = 60_000;
+
+reportCrashes('collector-umaru');
 
 /** Without the address or the cookie the queue is not watched. */
 const marketUrl = process.env.MARKET_URL ?? '';
@@ -82,7 +85,7 @@ function exclusive(name: string, run: () => Promise<void>) {
     try {
       await run();
     } catch (error) {
-      console.error(`umaru ${name}:`, error);
+      await report(`umaru ${name}`, error);
     } finally {
       running = false;
     }

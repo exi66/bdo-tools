@@ -35,7 +35,9 @@ export function loadConfig() {
     detailBatch: Math.floor(number('DETAIL_BATCH', 20, 1)),
     // 0 takes every match of the rank list.
     matchLimit: Math.floor(number('MATCH_LIMIT', 0, 0)),
-    keepReplays: process.env.KEEP_REPLAYS === 'true',
+    // How long and how much of the replay files is kept; the favourites of users are kept besides.
+    replayKeepMs: number('REPLAY_KEEP_DAYS', 1, 0) * 86_400_000,
+    replayKeepBytes: number('REPLAY_KEEP_GB', 5, 0) * 1024 ** 3,
     replayDir: process.env.REPLAY_DIR || './data/replays',
     // Movement and skills are parsed for matches with someone of this top of the rank list; 0 turns it off.
     trackTop: Math.floor(number('TRACK_TOP', 100, 0)),

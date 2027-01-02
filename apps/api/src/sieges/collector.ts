@@ -4,8 +4,11 @@ import { loadConfig } from '../collector/config.ts';
 import { GameApi } from '../collector/game.ts';
 import { guard } from '../collector/guard.ts';
 import { Store } from '../collector/store/index.ts';
+import { reportCrashes } from '../report.ts';
 
 const CHECK_MS = 30_000;
+
+reportCrashes('collector-sieges');
 
 const config = loadConfig();
 const store = new Store(process.env.DATABASE_URL);
@@ -16,7 +19,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => 
 async function run(region: string): Promise<void> {
   const log = (message: string) => console.log(`${region} ${message}`);
   const api = new GameApi(config.requestDelayMs);
-  const guilds = guard(log, async () => {
+  const guilds = guard(`${region} guild ranking`, async () => {
     if ((await store.guildAgeMs(region)) < config.guildIntervalMs) return;
     const list = await api.guildRankList(region);
     const holders = await store.saveGuilds(region, list);

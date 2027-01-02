@@ -44,6 +44,10 @@ export class Store {
   wantsTrack = this.bind(tracks.wantsTrack);
   enqueueTrack = this.bind(tracks.enqueueTrack);
   enqueueParsed = this.bind(tracks.enqueueParsed);
+  enqueueSaved = this.bind(tracks.enqueueSaved);
+  keptFiles = this.bind(tracks.keptFiles);
+  forgetFiles = this.bind(tracks.forgetFiles);
+  misplacedFiles = this.bind(tracks.misplacedFiles);
   abandonJobs = this.bind(tracks.abandonJobs);
   claimJob = this.bind(tracks.claimJob);
   saveTrack = this.bind(tracks.saveTrack);

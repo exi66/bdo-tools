@@ -34,6 +34,7 @@ There are two containers: `postgres`, and `app` with everything else. `app` appl
 | postgrest | 3000 | read-only HTTP API                   |
 | auth      | 3001 | Discord sign-in and player links     |
 | collector |      | rank list, match details and replays |
+| rotation  |      | removes old replay files and tracks  |
 
 ## Sign-in and player links
 
@@ -97,6 +98,7 @@ service ([deploy/compose.yml](deploy/compose.yml)). A `v*` tag runs the checks, 
 | `postgrest`        | the read-only statistics API, port 3000                             |
 | `auth`             | sign-in, admin page, siege maps, the bot's settings, port 3001      |
 | `migrate`          | brings the database up to date and exits; the others start after it |
+| `rotation`         | removes what has been kept long enough, see below                   |
 | `collector-solare` | the Arena's collector, profile `solare`                             |
 | `collector-sieges` | holders of nodes and castles, profile `sieges`                      |
 | `collector-umaru`  | the auction queue and the coupons, profile `umaru`                  |
@@ -124,6 +126,7 @@ Once:
    | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | the Discord application                                |
    | `ADMIN_DISCORD_IDS`                          | who has every permission                               |
    | `DISCORD_TOKEN`                              | the bot's token                                        |
+   | `ALERT_WEBHOOK_URL`                          | Discord webhook for errors and alerts                  |
 
 4. Add the domains: the site one to `web`, port 5173; the API one twice, path `/` to `postgrest`, port 3000,
    and path `/api` to `auth`, port 3001 (do not strip the path). Keep both under one parent domain and set it
@@ -152,7 +155,8 @@ In `.env` locally, in the environment of the Compose service in Dokploy.
 | `REQUEST_DELAY_MS`      | `5000`              | pause between game server requests of one region, at least 1000                    |
 | `DETAIL_BATCH`          | `20`                | most matches in one details request                                                |
 | `MATCH_LIMIT`           | `0`                 | queue only the newest N matches of a rank list; `0` queues all, see below          |
-| `KEEP_REPLAYS`          | `false`             | keep `.repz` files (3-6 MB each) to parse them again                               |
+| `REPLAY_KEEP_DAYS`      | `1`                 | how long `.repz` files (3-6 MB each) are kept, see below                           |
+| `REPLAY_KEEP_GB`        | `5`                 | and how much of them; the oldest go first                                          |
 | `TRACK_TOP`             | `100`               | replay player for matches with someone of this top of the rank list; `0` is off    |
 | `TRACK_KEEP_MONTHS`     | `6`                 | how long movement and skills are kept                                              |
 | `REPLAY_HOLD_GB`        | `5`                 | room for replays the parser cannot be trusted with, see below                      |
@@ -165,21 +169,31 @@ takes a quarter of that. The CDN deletes old replays, so what is skipped may be 
 
 Each region is collected independently and every table is keyed by region.
 
-With `KEEP_REPLAYS=true` files are written to `<region>/<record number>.repz` in the Docker volume
-`replays` (`/data/replays` inside `collector-solare`), or to `apps/api/data/replays` without Docker. Copy them
-out with `docker compose cp collector-solare:/data/replays ./replays`.
+Replay files are written to `<region>/<record number>.repz` in the Docker volume `replays`
+(`/data/replays` inside `collector-solare`), or to `apps/api/data/replays` without Docker, and removed after
+`REPLAY_KEEP_DAYS` or beyond `REPLAY_KEEP_GB`. The removing is done by `rotation` (`pnpm --filter api rotation`
+without Docker), which also drops tracks older than `TRACK_KEEP_MONTHS`. While a file is there the match page offers it for download,
+and a signed-in user may keep up to 5 of them, which are not removed: `rotation` takes those to
+`favorites/`, a volume of its own (`favorites`), within a minute. Back that volume up in Dokploy to keep them. Copy them out with
+`docker compose cp collector-solare:/data/replays ./replays`.
 
 ## Replay player
 
 Where everyone was, their HP, mana, stamina and skills are read from the player files of a replay by
 `replay-worker` (profile `solare`, `pnpm --filter api replay-worker` without Docker), apart from the collector.
-Matches parsed before are queued with `docker compose exec replay-worker node src/replay-worker/backfill.ts`.
+Matches parsed before are queued with `docker compose exec replay-worker node src/replay-worker/backfill.ts`; with `--again` the matches that have a player already are read once more from
+their saved files.
+
+The site plays a match back over a 3D model of the arena, `<x>_<z>.glb` of its centre, made from the game client
+by bdo-arena-3d. The models are the game's and are not in this repository: put them in
+`apps/web/public/arena/3d/` for a local run, or serve them elsewhere (with CORS) and build the site with
+`NEXT_PUBLIC_ARENA_URL`. Without a model the players are shown over a grid.
 
 ## A new replay format
 
 A replay of an unknown game version, or one that fails to parse or does not look like a match, is kept in
-`<REPLAY_DIR>/hold` even with `KEEP_REPLAYS=false`, up to `REPLAY_HOLD_GB`; what is held is never pushed out.
-The bot tells `ADMIN_DISCORD_IDS` once. While the version is unknown the oldest matches are taken first, as the
+`<REPLAY_DIR>/hold` up to `REPLAY_HOLD_GB`; what is held is never pushed out.
+The webhook is told once. While the version is unknown the oldest matches are taken first, as the
 CDN deletes them first. After the parser is fixed, `reparse` reads the held files.
 
 ## Failures and bot protection
@@ -190,6 +204,9 @@ then left as `failed`.
 After a failed rank list or details request, including a challenge page from the game site's bot
 protection, the collector pauses that step for the region: 5 minutes, doubling up to 20. It does not
 try to get around the protection.
+
+With `ALERT_WEBHOOK_URL` set, every service sends its errors to that Discord webhook, the same one at most once
+an hour, and so the alerts about replays. Without it they are only in the logs.
 
 History starts when you start collecting: the CDN deletes old replays.
 

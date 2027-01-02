@@ -30,6 +30,7 @@ function playerFile(): Buffer {
   const points = [0, 250, 500].map((at, i) =>
     record(24, at, (b) => {
       b.writeFloatLE(100 + i * 10, 8);
+      b.writeFloatLE(40 + i, 12);
       b.writeFloatLE(-200, 16);
     }),
   );
@@ -60,6 +61,7 @@ function playerFile(): Buffer {
 test('a player file gives an even series of differences and the skills', () => {
   const track = parsePlayer(playerFile(), 7, 750);
   assert.deepEqual(track.x, [100, 10, 10, 0]);
+  assert.deepEqual(track.y, [40, 1, 1, 0]);
   assert.deepEqual(track.z, [-200, 0, 0, 0]);
   // 900 until the change at 400 ms; before the first record of a series stands the first value.
   assert.deepEqual(track.hp, [900, 0, -600, 0]);

@@ -182,3 +182,48 @@ export async function purgeTracks(pool: pg.Pool, months: number): Promise<number
   const { rowCount } = await pool.query(`delete from private.match_track where match_id in (${old})`, [months]);
   return rowCount ?? 0;
 }
+
+/** The saved files that stay: the favourites of users and those a worker still waits for. */
+export async function keptFiles(pool: pg.Pool): Promise<Set<string>> {
+  const { rows } = await pool.query(
+    `select f.replay_path as path from private.match_fetch f
+     where f.replay_path is not null and exists (select from auth.favorite_replay v where v.match_id = f.match_id)
+     union select path from private.replay_job where status = 'pending' and path is not null`,
+  );
+  return new Set(rows.map((r) => r.path));
+}
+
+/**
+ * The files that are not where they belong: favourites outside their folder (`prefix`), and those in it that nobody
+ * keeps any more. One a worker waits for stays where it is until it is read.
+ */
+export async function misplacedFiles(pool: pg.Pool, prefix: string): Promise<{ matchId: string; path: string }[]> {
+  const { rows } = await pool.query(
+    `select f.match_id::text as "matchId", f.replay_path as path from private.match_fetch f
+     where f.replay_path is not null
+       and exists (select from auth.favorite_replay v where v.match_id = f.match_id) <> starts_with(f.replay_path, $1)
+       and not exists (select from private.replay_job j where j.match_id = f.match_id and j.status = 'pending')`,
+    [prefix],
+  );
+  return rows;
+}
+
+export async function forgetFiles(pool: pg.Pool, paths: string[]): Promise<void> {
+  if (!paths.length) return;
+  await pool.query('update private.match_fetch set replay_path = null where replay_path = any($1)', [paths]);
+  await pool.query('update private.replay_job set path = null where path = any($1)', [paths]);
+}
+
+/** Reads again, from the saved files, the tracks already made: for when what is read of them changes. */
+export async function enqueueSaved(pool: pg.Pool, gameVersion: number): Promise<number> {
+  const { rowCount } = await pool.query(
+    `insert into private.replay_job (match_id, path)
+     select f.match_id, f.replay_path from private.match_fetch f join private.match m on m.id = f.match_id
+     where f.replay_path is not null and m.game_version = $1
+       and exists (select from private.match_track t where t.match_id = m.id)
+     on conflict (match_id) do update
+     set path = excluded.path, status = 'pending', attempts = 0, retry_at = now(), error = null, updated_at = now()`,
+    [gameVersion],
+  );
+  return rowCount ?? 0;
+}

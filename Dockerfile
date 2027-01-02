@@ -8,6 +8,9 @@ RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.spl
 
 FROM pnpm AS web-build
 ENV NEXT_TELEMETRY_DISABLED=1
+# Where the site takes the arenas' 3D models from, if not from its own /arena/3d.
+ARG NEXT_PUBLIC_ARENA_URL
+ENV NEXT_PUBLIC_ARENA_URL=$NEXT_PUBLIC_ARENA_URL
 COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile --filter web
 COPY apps/web apps/web
@@ -25,7 +28,7 @@ COPY apps/api/db apps/api/db
 # One-off jobs, such as importing what Umaru had.
 COPY apps/api/scripts apps/api/scripts
 # Where the Arena's collector keeps replays.
-RUN mkdir /data && chown node /data
+RUN mkdir -p /data/replays/favorites && chown -R node /data
 ENV NODE_ENV=production
 USER node
 WORKDIR /app/apps/api

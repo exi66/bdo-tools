@@ -1,4 +1,5 @@
 {
+  "close": "Close",
   "app": {
     "title": "bdo.exi.moe",
     "tagline": "for Black Desert Online",
@@ -77,6 +78,7 @@
     "recent": "Recent matches"
   },
   "account": {
+    "replays": "Kept replays",
     "signIn": "Sign in with Discord",
     "signOut": "Sign out",
     "links": "My links",
@@ -173,6 +175,13 @@
     "ascension": "Ascension"
   },
   "match": {
+    "download": "Download the replay",
+    "favorite": "Keep",
+    "unfavorite": "Stop keeping",
+    "keptUntil": "The replay is kept until",
+    "keptForGood": "The replay is a favourite and is not removed",
+    "signInToKeep": "Sign in to keep replays",
+    "favoritesFull": "You keep 5 replays already, drop one of them",
     "title": "Match",
     "team": "Team",
     "round": "Round",
@@ -187,7 +196,11 @@
     "watch": "Watch the battle",
     "play": "Play",
     "pause": "Pause",
-    "timeline": "Team HP",
+    "collapse": "Hide the timeline",
+    "expand": "Show the timeline",
+    "fullScreen": "Full screen",
+    "exitFullScreen": "Exit full screen",
+    "follow": "Follow the fight",
     "speed": "Speed",
     "closeDetails": "Close",
     "timelineDeath": "Death",
@@ -196,9 +209,8 @@
     "queued": "The replay is queued",
     "queueGone": "The replay of this match is no longer available",
     "alreadyQueued": "The replay is already queued",
-    "mapError": "The map could not be loaded",
-    "aiMap": "AI upscaled map",
-    "aiMapMissing": "No upscaled map of this arena"
+    "noModel": "There is no 3D model of this arena",
+    "noWebgl": "This browser cannot show 3D"
   },
   "titles": {
     "ladder": "Ladder",
@@ -293,5 +305,30 @@
     "calpheon": "Calpheon",
     "mediah": "Mediah",
     "valencia": "Valencia"
+  },
+  "keys": {
+    "title": "Keyboard shortcuts",
+    "actions": "Actions",
+    "reopen": "Press <kbd>?</kbd> to open this again.",
+    "mouse": "Mouse",
+    "toggle": "Play and pause",
+    "jump5": "Back and forth 5 s",
+    "jump10": "Back and forth 10 s",
+    "share": "Go to a part of the round",
+    "ends": "Start and end of the round",
+    "frame": "Step while paused",
+    "speed": "Slower and faster",
+    "round": "Previous and next round",
+    "fullScreen": "Full screen",
+    "follow": "Follow the fight",
+    "help": "This list",
+    "rotate": "Turn the camera",
+    "pan": "Move the camera",
+    "zoom": "Zoom",
+    "player": "A player's stats",
+    "leftDrag": "Left drag",
+    "rightDrag": "Right drag",
+    "wheel": "Wheel",
+    "click": "Click a portrait"
   }
 }

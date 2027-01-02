@@ -11,6 +11,9 @@ export interface KeyActions {
   frame: (direction: -1 | 1) => void;
   faster: (direction: -1 | 1) => void;
   round: (direction: -1 | 1) => void;
+  fullScreen: () => void;
+  follow: () => void;
+  help: () => void;
 }
 
 /** What a key does; Shift is part of the key. */
@@ -19,6 +22,9 @@ function actionOf(key: string, actions: KeyActions) {
   if (digit) return () => actions.go(Number(digit) / 10);
   const known: Record<string, () => void> = {
     Space: actions.toggle,
+    KeyF: actions.fullScreen,
+    KeyC: actions.follow,
+    'Shift+Slash': actions.help,
     KeyK: actions.toggle,
     ArrowLeft: () => actions.jump(-5000),
     ArrowRight: () => actions.jump(5000),
@@ -56,7 +62,8 @@ export function useKeys(player: RefObject<HTMLElement | null>, actions: KeyActio
     event.preventDefault();
     event.stopPropagation();
     // A held key goes on, except the ones that would flicker between playing and paused.
-    if (event.type === 'keydown' && !(event.repeat && action === actions.toggle)) action();
+    const once = action === actions.toggle || action === actions.fullScreen || action === actions.follow;
+    if (event.type === 'keydown' && !(event.repeat && once)) action();
   });
 
   useEffect(() => {

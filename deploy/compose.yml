@@ -14,7 +14,9 @@ x-migrated: &migrated
     migrate:
       condition: service_completed_successfully
 
-x-database: &database
+# The database, and the Discord webhook every process reports its errors to.
+x-common: &common
+  ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
   DATABASE_URL: postgres://${DB_USER:-solare}:${DB_PASSWORD:-${POSTGRES_PASSWORD:?set DB_PASSWORD}}@${DB_ADDRESS:-postgres:5432/solare}
 
 x-collector: &collector
@@ -23,9 +25,15 @@ x-collector: &collector
   GUILD_INTERVAL_MINUTES: ${GUILD_INTERVAL_MINUTES:-60}
   REQUEST_DELAY_MS: ${REQUEST_DELAY_MS:-5000}
 
+# The replay files, and the favourites of users on a volume of their own, to be backed up alone.
+x-volumes: &volumes
+  - replays:/data
+  - favorites:/data/replays/favorites
+
 # Saved replays and what is parsed of them: the collector and the workers agree on it.
 x-replays: &replays
-  KEEP_REPLAYS: ${KEEP_REPLAYS:-false}
+  REPLAY_KEEP_DAYS: ${REPLAY_KEEP_DAYS:-1}
+  REPLAY_KEEP_GB: ${REPLAY_KEEP_GB:-5}
   REPLAY_DIR: /data/replays
   TRACK_TOP: ${TRACK_TOP:-100}
   TRACK_KEEP_MONTHS: ${TRACK_KEEP_MONTHS:-6}
@@ -38,7 +46,7 @@ services:
     restart: on-failure
     command: ["node", "src/db/migrate.ts"]
     environment:
-      <<: *database
+      <<: *common
       AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD:?set AUTHENTICATOR_PASSWORD}
 
   # The read-only statistics API. It logs in as the role that may only read what the API shows.
@@ -69,7 +77,7 @@ services:
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3001/health"]
     environment:
-      <<: *database
+      <<: *common
       AUTH_PORT: "3001"
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
       AUTH_URL: ${AUTH_URL:-http://localhost:3001}
@@ -78,6 +86,17 @@ services:
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
+      REPLAY_KEEP_DAYS: ${REPLAY_KEEP_DAYS:-1}
+    # The replay files, which it serves.
+    volumes: *volumes
+
+  # Removes what has been kept long enough, such as the replay files; runs whatever COMPOSE_PROFILES says.
+  rotation:
+    <<: [*api, *migrated]
+    command: ["node", "src/rotation/main.ts"]
+    environment:
+      <<: [*common, *replays]
+    volumes: *volumes
 
   web:
     image: ghcr.io/exi66/bdo-tools-web:${IMAGE_TAG:-latest}
@@ -100,11 +119,10 @@ services:
     profiles: [solare]
     command: ["node", "src/collector/main.ts"]
     environment:
-      <<: [*database, *collector, *replays]
+      <<: [*common, *collector, *replays]
       DETAIL_BATCH: ${DETAIL_BATCH:-20}
       MATCH_LIMIT: ${MATCH_LIMIT:-0}
-    volumes:
-      - replays:/data
+    volumes: *volumes
 
   # Movement and skills of the top players' matches, parsed apart from the collector.
   replay-worker:
@@ -114,25 +132,24 @@ services:
     deploy:
       replicas: ${REPLAY_WORKERS:-1}
     environment:
-      <<: [*database, *replays]
+      <<: [*common, *replays]
       REGIONS: ${REGIONS:-RU,EU}
       REQUEST_DELAY_MS: ${REQUEST_DELAY_MS:-5000}
-    volumes:
-      - replays:/data
+    volumes: *volumes
 
   collector-sieges:
     <<: [*api, *migrated]
     profiles: [sieges]
     command: ["node", "src/sieges/collector.ts"]
     environment:
-      <<: [*database, *collector]
+      <<: [*common, *collector]
 
   collector-umaru:
     <<: [*api, *migrated]
     profiles: [umaru]
     command: ["node", "src/umaru/collector.ts"]
     environment:
-      <<: *database
+      <<: *common
       MARKET_URL: ${MARKET_URL:-https://trade.ru.playblackdesert.com/}
       MARKET_COOKIE: ${MARKET_COOKIE:-}
       COUPONS_URL: ${COUPONS_URL:-https://orbit-games.com/black-desert/gajdy-black-desert/vse-kupony-bdo/}
@@ -143,7 +160,7 @@ services:
     profiles: [bot]
     command: ["node", "src/umaru/bot/main.ts"]
     environment:
-      <<: *database
+      <<: *common
       DISCORD_TOKEN: ${DISCORD_TOKEN:-}
       ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
       FRONT_URL: ${FRONT_URL:-http://localhost:5173}
@@ -155,3 +172,4 @@ networks:
 
 volumes:
   replays:
+  favorites:

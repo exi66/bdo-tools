@@ -1,13 +1,14 @@
-// What the player pressed on the map has at the moment watched.
+// What the player pressed on the arena has at the moment watched.
 import { XIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClassName } from '@/components/class-name';
+import { Hint } from '@/components/hint';
 import { useLanguage } from '@/components/use-language';
 import { cn } from '@/lib/utils';
 import { sampleAt, SERIES, type Fighter, type Moment } from './data';
 
-/** A window by a portrait. Escape, the cross and a press elsewhere on the map close it; another portrait takes it over. */
+/** A window by a portrait. Escape, the cross and a press elsewhere on the arena close it; another portrait takes it over. */
 export function Details({
   fighter,
   moment,
@@ -29,8 +30,8 @@ export function Details({
     }
     // A portrait says itself what its press does.
     const target = event.target as Element;
-    // The rest of the page is not the window's business: only the map around it.
-    const map = box.current?.closest('.leaflet-container');
+    // The rest of the page is not the window's business: only the arena around it.
+    const map = box.current?.closest('[data-arena]');
     if (map?.contains(target) && !box.current?.contains(target) && !target.closest('[data-pin]')) onClose();
   });
   useEffect(() => {
@@ -60,9 +61,11 @@ export function Details({
             <ClassName lng={lng} classId={fighter.class_id} branch={fighter.skill_branch} />
           </span>
         </span>
-        <button type="button" aria-label={t('match.closeDetails')} onClick={onClose} className="cursor-pointer">
-          <XIcon aria-hidden className="size-3.5" />
-        </button>
+        <Hint label={t('match.closeDetails')} keys={['Esc']}>
+          <button type="button" aria-label={t('match.closeDetails')} onClick={onClose} className="cursor-pointer">
+            <XIcon aria-hidden className="size-3.5" />
+          </button>
+        </Hint>
       </div>
       {SERIES.map((s) => (
         <div key={s.key} className="flex items-center gap-1.5">

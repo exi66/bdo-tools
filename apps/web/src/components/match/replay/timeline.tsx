@@ -167,7 +167,6 @@ export function Timeline({
   rounds: { from: number; to: number }[];
   onSeek: (ms: number) => void;
 }) {
-  const { t } = useTranslation();
   const { fighters, kills, left, step, from, to, at } = moment;
   const [width, setWidth] = useState(0);
   const measure = useCallback((node: HTMLDivElement) => {
@@ -202,7 +201,6 @@ export function Timeline({
 
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-xs text-muted-foreground">{t('match.timeline')}</p>
       <div
         ref={measure}
         className="relative cursor-crosshair touch-none select-none"
@@ -215,7 +213,8 @@ export function Timeline({
           if (e.buttons) seek(e);
         }}
       >
-        <Health fighters={fighters} left={left} step={step} from={from} to={to} height={height} />
+        {/* Folded away it has no size, which the chart complains of. */}
+        {width > 0 && <Health fighters={fighters} left={left} step={step} from={from} to={to} height={height} />}
         <Axis duration={to - from} width={width} />
         <Flags flags={flags} left={left} from={from} width={width} onSeek={onSeek} />
         <span

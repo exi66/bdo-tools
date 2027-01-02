@@ -3,7 +3,9 @@ import { WebSocketServer } from 'ws';
 import { createApp } from './app.ts';
 import { createAuth, createPool } from './auth.ts';
 import { loadAuthConfig } from './config.ts';
+import { reportCrashes } from '../report.ts';
 
+reportCrashes('auth');
 const config = loadAuthConfig();
 const pool = createPool(process.env.DATABASE_URL);
 const app = createApp(config, pool, createAuth(config, pool));

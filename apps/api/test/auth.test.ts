@@ -1,8 +1,12 @@
 // Needs TEST_DATABASE_URL pointing at a migrated database. Sessions are faked, the database is real.
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { AdminSeasons, Me } from '../../web/src/lib/api/schemas.ts';
+import { AdminSeasons, FavoriteReplays, Me, ReplayFile } from '../../web/src/lib/api/schemas.ts';
 import { createApp } from '../src/auth/app.ts';
+import { misplacedFiles } from '../src/collector/store/tracks.ts';
 import { createAuth, createPool } from '../src/auth/auth.ts';
 import { loadAuthConfig } from '../src/auth/config.ts';
 import { cardOf, playersNamed, playersOfDiscord } from '../src/umaru/bot/players.ts';
@@ -161,3 +165,80 @@ test('a player link is claimed and confirmed', { skip: !url && 'no database' }, 
     await pool.end();
   }
 });
+
+test(
+  'a replay file is downloaded by anyone and kept by a few favourites',
+  { skip: !url && 'no database' },
+  async () => {
+    const config = loadAuthConfig();
+    const pool = createPool(url);
+    const dir = await mkdtemp(join(tmpdir(), 'replays-'));
+    try {
+      await pool.query(
+        `insert into auth."user" (id, name, email, "emailVerified") values ('keeper', 'keeper', 'keeper@test', true)`,
+      );
+      await pool.query(`insert into private.region (code) values ('FV') on conflict do nothing`);
+      const path = join(dir, '1.repz');
+      await writeFile(path, 'replay');
+      const ids: string[] = [];
+      for (let n = 1; n <= 6; n++) {
+        const { rows } = await pool.query(
+          `insert into private.match (region_id, record_no) select id, $1 from private.region where code = 'FV'
+         returning id`,
+          [n],
+        );
+        ids.push(rows[0].id);
+        await pool.query(
+          `insert into private.match_fetch (match_id, source_player_id, replay_path)
+         select $1, id, $2 from private.player limit 1`,
+          [rows[0].id, path],
+        );
+      }
+      const app = createApp(config, pool, {
+        handler: async () => new Response(null),
+        api: {
+          getSession: async ({ headers }) => {
+            const id = headers.get('x-user');
+            return id ? { user: { id, name: id } } : null;
+          },
+        },
+      });
+      const call = (method: string, path: string, user = 'keeper') =>
+        app.request(path, { method, headers: { ...(user && { 'x-user': user }), origin: config.frontUrl } });
+      const state = async (id: string) => ReplayFile.parse(await (await call('GET', `/api/replays/${id}`)).json());
+
+      const file = await call('GET', `/api/replays/${ids[0]}/file`, '');
+      assert.equal(file.headers.get('content-disposition'), 'attachment; filename="FV_1.repz"');
+      assert.equal(await file.text(), 'replay');
+      assert.equal((await call('GET', '/api/replays/999999/file')).status, 404);
+      // Without a file here the CDN's is given.
+      await pool.query(`update private.match set download_url = 'https://cdn.example/6.repz' where id = $1`, [ids[5]]);
+      await pool.query('update private.match_fetch set replay_path = null where match_id = $1', [ids[5]]);
+      const moved = await call('GET', `/api/replays/${ids[5]}/file`, '');
+      assert.equal(moved.headers.get('location'), 'https://cdn.example/6.repz');
+      assert.deepEqual(await state(ids[5]!), { available: true, saved: false, favorite: false, until: null });
+
+      assert.equal((await call('PUT', `/api/me/replays/${ids[0]}`, '')).status, 401);
+      assert.notEqual((await state(ids[0]!)).until, null);
+      for (const id of ids.slice(0, 5)) assert.equal((await call('PUT', `/api/me/replays/${id}`)).status, 204);
+      assert.equal((await call('PUT', `/api/me/replays/${ids[0]}`)).status, 204, 'kept already');
+      await pool.query('update private.match_fetch set replay_path = $2 where match_id = $1', [ids[5], path]);
+      assert.equal((await call('PUT', `/api/me/replays/${ids[5]}`)).status, 409, 'no room for a sixth');
+      assert.deepEqual(await state(ids[0]!), { available: true, saved: true, favorite: true, until: null });
+      // The rotation takes the favourites to their folder: all that are outside it, and nothing else.
+      const misplaced = async (prefix: string) =>
+        (await misplacedFiles(pool, prefix)).map((f) => f.matchId).filter((id) => ids.includes(id));
+      assert.equal((await misplaced('/nowhere/')).length, 5);
+      assert.deepEqual(await misplaced(path), [ids[5]], 'inside the folder: the one nobody keeps');
+      const mine = FavoriteReplays.parse(await (await call('GET', '/api/me/replays')).json());
+      assert.equal(mine.replays.length, 5);
+      assert.equal((await call('DELETE', `/api/me/replays/${ids[0]}`)).status, 204);
+      assert.equal((await state(ids[0]!)).favorite, false);
+    } finally {
+      // The store's test expects to find only its own matches.
+      await pool.query(`delete from private.match where region_id = (select id from private.region where code = 'FV')`);
+      await rm(dir, { recursive: true, force: true });
+      await pool.end();
+    }
+  },
+);

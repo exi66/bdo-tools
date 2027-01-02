@@ -23,6 +23,8 @@ export function loadAuthConfig() {
         .map((id) => id.trim())
         .filter(Boolean),
     ),
+    /** How long the collector keeps replay files, to tell until when one can be had. */
+    replayKeepMs: Number(process.env.REPLAY_KEEP_DAYS || 1) * 86_400_000,
     port: Number(process.env.AUTH_PORT || 3001),
   };
 }

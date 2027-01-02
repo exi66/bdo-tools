@@ -7,8 +7,11 @@ import { downloadReplay, GameApi } from './game.ts';
 import { guard } from './guard.ts';
 import { processReplay } from './replay.ts';
 import { Store } from './store/index.ts';
+import { report, reportCrashes } from '../report.ts';
 
 const IDLE_MS = 30_000;
+
+reportCrashes('collector-solare');
 
 const config = loadConfig();
 const store = new Store(process.env.DATABASE_URL);
@@ -70,7 +73,7 @@ async function collectReplay(region: string): Promise<boolean> {
   }
 
   // Saved before parsing, so that a parser bug does not lose a replay the CDN will delete.
-  const path = config.keepReplays ? await files.save(region, recordNo, file.data, file.uploadedAt) : null;
+  const path = await files.save(region, recordNo, file.data, file.uploadedAt);
   const saved = await processReplay(
     store,
     region,
@@ -79,6 +82,9 @@ async function collectReplay(region: string): Promise<boolean> {
     (message) => log(region, message),
     () => files.hold(region, recordNo, file.data, file.uploadedAt),
   );
+
+  // Nothing speaks of the file when it went to the held ones or was not saved to the database.
+  if (saved?.path !== path) await files.remove(path);
 
   // A try that failed may have left the file held.
   if (saved?.replay.gameVersion === KNOWN_GAME_VERSION && !(saved.path && files.isHeld(saved.path))) {
@@ -90,6 +96,7 @@ async function collectReplay(region: string): Promise<boolean> {
     saved?.replay.gameVersion === KNOWN_GAME_VERSION &&
     (await store.wantsTrack(region, recordNo, config.trackTop, config.trackKeepMonths))
   ) {
+    // Without room among the held ones the file is saved with the rest.
     await store.enqueueTrack(
       region,
       recordNo,
@@ -102,18 +109,9 @@ async function collectReplay(region: string): Promise<boolean> {
 async function run(region: string): Promise<void> {
   // Every region has its own server, so each keeps its own request pacing and pauses.
   const api = new GameApi(config.requestDelayMs);
-  const rankList = guard(
-    (message) => log(region, message),
-    () => collectRankList(api, region),
-  );
-  const details = guard(
-    (message) => log(region, message),
-    () => collectDetails(api, region),
-  );
-  const ratings = guard(
-    (message) => log(region, message),
-    () => collectRatings(api, region),
-  );
+  const rankList = guard(`${region} rank list`, () => collectRankList(api, region));
+  const details = guard(`${region} details`, () => collectDetails(api, region));
+  const ratings = guard(`${region} rating changes`, () => collectRatings(api, region));
   const cookie = config.cookies[region];
   if (!cookie) log(region, 'no cookie from src/collector/cookies.ts, match details are not fetched');
   while (!stop.signal.aborted) {
@@ -123,7 +121,7 @@ async function run(region: string): Promise<void> {
     try {
       busy = (await collectReplay(region)) || busy;
     } catch (error) {
-      log(region, `replay step failed: ${(error as Error).message}`);
+      await report(`${region} replay step`, error);
     }
     await sleep(busy ? 1000 : IDLE_MS, undefined, { signal: stop.signal }).catch(() => {});
   }
