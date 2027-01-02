@@ -6,7 +6,7 @@ import type { Player, Replay } from './types.ts';
 export type * from './types.ts';
 
 /** Bump when the output changes so stored replays get parsed again. */
-export const PARSER_VERSION = 5;
+export const PARSER_VERSION = 6;
 export const KNOWN_GAME_VERSION = 217;
 // The arena's centre follows the roster of six: x, height, z.
 const ARENA_AT = 1199;
