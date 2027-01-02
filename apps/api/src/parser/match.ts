@@ -27,11 +27,20 @@ export interface RosterEntry {
   unknown: { rank2: number; score2: number };
 }
 
-/** `hasPlayerFile` tells a real player block apart from whatever follows the roster. */
+const NAME = /^[\p{L}\p{N}_]+$/u;
+
+/**
+ * `hasPlayerFile` tells a real player block apart from whatever follows the roster. A block without one is taken
+ * too if it reads like a player: the id of one who came back to the match may not be the one their file is named by.
+ */
 export function parseRoster(buf: Buffer, hasPlayerFile: (id: number) => boolean): RosterEntry[] {
   const roster: RosterEntry[] = [];
-  const isPlayer = (at: number) =>
-    at + PLAYER_SIZE <= buf.length && wstr(buf, at) !== '' && hasPlayerFile(u64(buf, at + 78));
+  const isPlayer = (at: number) => {
+    if (at + PLAYER_SIZE > buf.length || !NAME.test(wstr(buf, at))) return false;
+    if (hasPlayerFile(u64(buf, at + 78))) return true;
+    const userNo = u64(buf, at + 62);
+    return userNo > 0 && userNo < 2 ** 32 && buf.readUInt8(at + 180) <= 1;
+  };
   let at = PLAYER_START;
   while (isPlayer(at) || isPlayer((at += TEAM_GAP))) {
     const id = u64(buf, at + 78);
