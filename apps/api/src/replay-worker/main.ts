@@ -9,9 +9,11 @@ import { Store } from '../collector/store/index.ts';
 import type { Job } from '../collector/store/tracks.ts';
 import { PARSER_VERSION, parseReplay } from '../parser/index.ts';
 import { parseTrack } from '../parser/player.ts';
+import { report, reportCrashes } from '../report.ts';
 
 const IDLE_MS = 30_000;
-const PURGE_MS = 60 * 60_000;
+
+reportCrashes('replay-worker');
 
 const config = loadConfig();
 const store = new Store(process.env.DATABASE_URL);
@@ -29,12 +31,17 @@ async function read(job: Job): Promise<Buffer | null> {
   if (!job.url) return null;
   // Only the backlog is downloaded here, one file at a time with the collector's pause.
   await pause(config.requestDelayMs);
-  return (await downloadReplay(job.url))?.data ?? null;
+  const file = await downloadReplay(job.url);
+  if (!file) return null;
+  // Kept like those of the collector, to be downloaded and read again.
+  job.path = await files.save(job.region, job.recordNo, file.data, file.uploadedAt);
+  await store.moveFile(job.matchId, job.path);
+  return file.data;
 }
 
 /** The file of a job that is given up on waits for a parser that understands it. */
 async function setAside(job: Pick<Job, 'matchId' | 'region' | 'recordNo' | 'path'>): Promise<void> {
-  if (!job.path || config.keepReplays || files.isHeld(job.path)) return;
+  if (!job.path || files.isHeld(job.path)) return;
   const data = await readFile(job.path).catch(() => null);
   const held = data && (await files.hold(job.region, job.recordNo, data));
   await files.remove(job.path);
@@ -53,11 +60,6 @@ async function work(job: Job): Promise<void> {
     if (!replay.durationMs) throw new Error('the length of the replay is unknown');
     await store.saveTrack(job.matchId, parseTrack(data, replay.players, replay.durationMs), replay.arena);
     console.log(`${name}: track in ${Math.round(performance.now() - started)} ms`);
-    // Held files are left for the reparse, which knows when they are no longer needed.
-    if (job.path && !config.keepReplays && !files.isHeld(job.path)) {
-      await files.remove(job.path);
-      await store.moveFile(job.matchId, null);
-    }
   } catch (error) {
     const message = (error as Error).message;
     console.log(`${name}: ${message}`);
@@ -73,14 +75,8 @@ async function work(job: Job): Promise<void> {
 }
 
 console.log('waiting for replays');
-let purgedAt = 0;
 while (!stop.signal.aborted) {
   try {
-    if (Date.now() - purgedAt >= PURGE_MS) {
-      const removed = await store.purgeTracks(config.trackKeepMonths);
-      if (removed) console.log(`removed ${removed} old tracks`);
-      purgedAt = Date.now();
-    }
     for (const job of await store.abandonJobs()) {
       const { region, recordNo } = job;
       console.log(`${region} replay ${recordNo}: given up`);
@@ -95,7 +91,7 @@ while (!stop.signal.aborted) {
     if (job) await work(job);
     else await pause(IDLE_MS);
   } catch (error) {
-    console.log(`worker: ${(error as Error).message}`);
+    await report('replay-worker', error);
     await pause(IDLE_MS);
   }
 }

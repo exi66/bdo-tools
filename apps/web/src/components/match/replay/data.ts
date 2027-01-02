@@ -28,8 +28,8 @@ export function decode(data: MatchTrack['data'], players: ReplayMember[]) {
   return players.flatMap((player) => {
     const track = data.players.find((p) => p.userNo === player.user_no);
     if (!track) return [];
-    const { x, z, hp, mp, sp } = track;
-    return [{ ...player, ...track, x: sum(x), z: sum(z), hp: sum(hp), mp: sum(mp), sp: sum(sp) }];
+    const { x, y, z, hp, mp, sp } = track;
+    return [{ ...player, ...track, x: sum(x), y: sum(y), z: sum(z), hp: sum(hp), mp: sum(mp), sp: sum(sp) }];
   });
 }
 export type Fighter = ReturnType<typeof decode>[number];
@@ -63,11 +63,12 @@ export const jumps = (f: Pick<Fighter, 'x' | 'z'>, from: number, to: number) =>
   Math.hypot(f.x[to]! - f.x[from]!, f.z[to]! - f.z[from]!) > JUMP;
 
 /** Where somebody is at the moment watched: between two samples, so that walking is not a row of leaps. */
-export function placeAt(f: Pick<Fighter, 'x' | 'z'>, step: number, at: number) {
+export function placeAt(f: Pick<Fighter, 'x' | 'y' | 'z'>, step: number, at: number) {
   const i = Math.min(f.x.length - 1, Math.max(0, Math.floor(at / step)));
   const next = Math.min(i + 1, f.x.length - 1);
   const share = jumps(f, i, next) ? 0 : Math.min(1, Math.max(0, at / step - i));
-  return { x: f.x[i]! + (f.x[next]! - f.x[i]!) * share, z: f.z[i]! + (f.z[next]! - f.z[i]!) * share };
+  const between = (series: number[]) => series[i]! + (series[next]! - series[i]!) * share;
+  return { x: between(f.x), y: between(f.y), z: between(f.z) };
 }
 
 /** What is left of a team's HP, from 0 to 1. */
@@ -116,3 +117,21 @@ export function packFlags<T extends { x: number; width: number }>(flags: T[], wi
 export function roundAfter<T extends { round: number }>(rounds: T[], number: number | undefined, ended: boolean) {
   return (ended && rounds[rounds.findIndex((r) => r.round === number) + 1]) || null;
 }
+
+/** How long the escape of a fighter still lasts at the moment watched. */
+export function escaping(f: Fighter, moment: Moment) {
+  const escaped = escapeOf(f, moment);
+  return escaped === undefined || moment.at < escaped ? 0 : Math.max(0, escaped + ESCAPE.ms - moment.at);
+}
+
+/** The arenas met so far, by their centres: they have models of their own. */
+const ARENAS = [
+  [533329, 532306],
+  [408198, -201471],
+  [-170963, -521750],
+  [-441737, -541432],
+  [454190, -294844],
+] as const;
+
+export const arenaOf = (arena: { x: number; z: number }) =>
+  ARENAS.find(([x, z]) => Math.hypot(x - arena.x, z - arena.z) < 1000);

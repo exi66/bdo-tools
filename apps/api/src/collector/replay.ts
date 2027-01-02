@@ -43,7 +43,8 @@ export async function processReplay(
   let path = file.path;
 
   if (problem || unknown) {
-    path ??= await hold();
+    // Apart from the rest, which are removed after a while.
+    path = await hold();
     const outcome = problem ? `разбор не прошёл: ${problem}` : 'разбор прошёл проверки';
     if (unknown) {
       await store.alert(

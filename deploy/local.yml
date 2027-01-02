@@ -48,6 +48,7 @@ services:
     ports:
       - "${API_BIND:-127.0.0.1}:${WEB_PORT:-5173}:5173"
 
+  rotation: *api-image
   collector-solare: *api-image
   replay-worker: *api-image
   collector-sieges: *api-image

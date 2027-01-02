@@ -14,18 +14,18 @@ describe('packFlags', () => {
 });
 
 describe('placeAt', () => {
-  const walker = { x: [0, 100, 9000], z: [0, 0, 0] };
+  const walker = { x: [0, 100, 9000], y: [0, 20, 20], z: [0, 0, 0] };
 
   it('is between two samples', () => {
-    expect(placeAt(walker, 250, 125)).toEqual({ x: 50, z: 0 });
+    expect(placeAt(walker, 250, 125)).toEqual({ x: 50, y: 10, z: 0 });
   });
 
   it('does not walk to where somebody was put back', () => {
-    expect(placeAt(walker, 250, 375)).toEqual({ x: 100, z: 0 });
+    expect(placeAt(walker, 250, 375)).toEqual({ x: 100, y: 20, z: 0 });
   });
 
   it('stays at the last sample after it', () => {
-    expect(placeAt(walker, 250, 10_000)).toEqual({ x: 9000, z: 0 });
+    expect(placeAt(walker, 250, 10_000)).toEqual({ x: 9000, y: 20, z: 0 });
   });
 });
 

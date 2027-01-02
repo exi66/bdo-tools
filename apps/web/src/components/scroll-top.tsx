@@ -20,8 +20,9 @@ export function ScrollTop() {
     () => false,
   );
   if (!scrolled) return null;
+  // Under what takes the whole screen, as the player of a replay does.
   return (
-    <div className="fixed right-4 bottom-4 z-50">
+    <div className="fixed right-4 bottom-4 z-40">
       <Hint label={t('common.toTop')}>
         <Button
           variant="outline"

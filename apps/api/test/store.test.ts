@@ -112,7 +112,17 @@ test('matches go from the rank list to the API views', { skip: !url && 'no datab
     assert.deepEqual(await again.json(), { state: 'queued', already: true });
     assert.equal((await store.claimJob())!.attempts, 1);
     const series = [1, 0];
-    const player = { x: series, z: series, hp: series, mp: series, sp: series, maxHp: 1, maxMp: 1, maxSp: 1 };
+    const player = {
+      x: series,
+      y: series,
+      z: series,
+      hp: series,
+      mp: series,
+      sp: series,
+      maxHp: 1,
+      maxMp: 1,
+      maxSp: 1,
+    };
     await store.saveTrack(job.matchId, {
       step: 250,
       players: [{ userNo: 100, ...player, skills: [[1200, 92, 1], [1300, 5, 1]] }], // prettier-ignore

@@ -1,4 +1,5 @@
 // A reply in pages, turned with buttons by the one who asked.
+import { report } from '../../report.ts';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -36,7 +37,7 @@ export async function replyPaged(interaction: ChatInputCommandInteraction, pages
       const to = { first: 0, previous: page - 1, next: page + 1, last: pages.length - 1 }[press.customId];
       page = to ?? page;
       return press.update(view());
-    })().catch((error: unknown) => console.error('umaru pages:', error));
+    })().catch((error: unknown) => report('umaru pages', error));
   });
   presses.on('end', () => void interaction.editReply({ components: [] }).catch(() => null));
 }

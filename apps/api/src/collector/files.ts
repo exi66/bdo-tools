@@ -1,7 +1,11 @@
-// Saved replays: <dir>/<region>/<match>.repz for those kept or waiting for a worker, and
-// <dir>/hold/... for those the parser could not be trusted with, which may take only so much space.
-import { mkdir, readdir, rename, stat, unlink, utimes, writeFile } from 'node:fs/promises';
-import { dirname, join, sep } from 'node:path';
+// Saved replays: <dir>/<region>/<match>.repz, every one for a while (`purge`), <dir>/favorites/... for those users
+// keep (a volume of its own, to be backed up), and <dir>/hold/... for those the parser could not be trusted with,
+// which may take only so much space.
+import { copyFile, mkdir, readdir, rename, stat, unlink, utimes, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, sep } from 'node:path';
+
+/** Longer than any copy takes. */
+const PART_MS = 60 * 60_000;
 
 export class ReplayFiles {
   readonly dir: string;
@@ -18,6 +22,35 @@ export class ReplayFiles {
 
   isHeld(path: string): boolean {
     return path.startsWith(join(this.dir, 'hold') + sep);
+  }
+
+  /** Where the favourites are; every path of one begins with it. */
+  get favorites(): string {
+    return join(this.dir, 'favorites') + sep;
+  }
+
+  /**
+   * Copies a file to the favourites or back and says where to, or null if there is none. The old one is left: remove
+   * it once nothing speaks of it. Copied, because the two folders may be different volumes.
+   */
+  async copyAcross(path: string): Promise<string | null> {
+    const favorite = path.startsWith(this.favorites);
+    const to = favorite
+      ? join(this.dir, relative(this.favorites, path))
+      : join(this.favorites, relative(this.dir, path));
+    const info = await stat(path).catch(() => null);
+    if (!info) return null;
+    await mkdir(dirname(to), { recursive: true });
+    // Under another name until it is whole.
+    try {
+      await copyFile(path, `${to}.part`);
+      await utimes(`${to}.part`, info.atime, info.mtime);
+      await rename(`${to}.part`, to);
+    } catch (error) {
+      await this.remove(`${to}.part`);
+      throw error;
+    }
+    return to;
   }
 
   /** The file's time is the match's: a reparse has nothing else to date it by. */
@@ -62,6 +95,39 @@ export class ReplayFiles {
     await mkdir(dirname(path), { recursive: true });
     await rename(held, path);
     return path;
+  }
+
+  /**
+   * Removes the replays older than `maxAgeMs`, then the oldest of the rest beyond `maxBytes`. Those in `keep` stay
+   * and take no room of the others; the favourites are never looked at and the held ones have rules of their own. Returns what was removed.
+   */
+  async purge(maxAgeMs: number, maxBytes: number, keep: Set<string>, now = Date.now()): Promise<string[]> {
+    const names = await readdir(this.dir, { recursive: true }).catch(() => []);
+    // Halves of copies left by a process that was killed.
+    for (const name of names.filter((n) => n.endsWith('.part'))) {
+      const path = join(this.dir, name);
+      const info = await stat(path).catch(() => null);
+      if (info && now - info.ctimeMs > PART_MS) await this.remove(path);
+    }
+    const found = await Promise.all(
+      names
+        .filter((name) => name.endsWith('.repz'))
+        .map((name) => join(this.dir, name))
+        .filter((path) => !this.isHeld(path) && !path.startsWith(this.favorites) && !keep.has(path))
+        // The change time is when the file was put here; its modification time is the match's.
+        .map(async (path) => ({ path, info: await stat(path).catch(() => null) })),
+    );
+    const newest = found.flatMap(({ path, info }) => (info ? [{ path, size: info.size, since: info.ctimeMs }] : []));
+    newest.sort((a, b) => b.since - a.since);
+    const removed: string[] = [];
+    let bytes = 0;
+    for (const file of newest) {
+      bytes += file.size;
+      if (now - file.since <= maxAgeMs && bytes <= maxBytes) continue;
+      await this.remove(file.path);
+      removed.push(file.path);
+    }
+    return removed;
   }
 
   async remove(path: string): Promise<void> {

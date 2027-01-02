@@ -93,6 +93,7 @@ export const MatchTrack = z.object({
       z.object({
         userNo: z.number(),
         x: Series,
+        y: Series,
         z: Series,
         hp: Series,
         mp: Series,
@@ -255,3 +256,26 @@ export const GuildHolding = z.object({
   fetched_at: z.string(),
 });
 export type GuildHolding = z.infer<typeof GuildHolding>;
+
+/** The replay file of a match as the sign-in service has it. */
+export const ReplayFile = z.object({
+  /** Whether there is anything to download: kept here, or still at the game's CDN. */
+  available: z.boolean(),
+  saved: z.boolean(),
+  favorite: z.boolean(),
+  /** When the file may be removed; null once somebody keeps it. */
+  until: z.string().nullable(),
+});
+
+export const FavoriteReplays = z.object({
+  limit: z.number(),
+  replays: z.array(
+    z.object({
+      matchId: z.number(),
+      region: z.string(),
+      playedAt: z.string().nullable(),
+      scoreTeam0: z.number(),
+      scoreTeam1: z.number(),
+    }),
+  ),
+});

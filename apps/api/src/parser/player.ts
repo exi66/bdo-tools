@@ -23,6 +23,8 @@ export type SkillPress = [number, number, number];
 export interface PlayerTrack {
   userNo: number;
   x: number[];
+  /** Height. */
+  y: number[];
   z: number[];
   hp: number[];
   mp: number[];
@@ -101,6 +103,7 @@ export function parsePlayer(buf: Buffer, userNo: number, durationMs: number): Pl
   return {
     userNo,
     x: delta(coordinate(8)),
+    y: delta(coordinate(12)),
     z: delta(coordinate(16)),
     hp: delta(hp),
     mp: delta(mp),

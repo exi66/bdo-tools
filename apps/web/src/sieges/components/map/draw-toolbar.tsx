@@ -103,7 +103,7 @@ function DrawToolbar(props: DrawToolbarProps) {
               const isText = tool === 'text';
               const label = isText ? t('draw.text_size', { n: TEXT_SIZES[index] }) : t('draw.size', { n: index + 1 });
               return (
-                <Tip key={width} content={label} side="top">
+                <Tip key={width} content={label} keys={['[', ']']} side="top">
                   <Button
                     size="icon-sm"
                     variant={size === index ? 'secondary' : 'ghost'}

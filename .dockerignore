@@ -7,3 +7,4 @@
 .playwright-mcp
 data
 apps/api/data
+apps/web/public/arena/3d

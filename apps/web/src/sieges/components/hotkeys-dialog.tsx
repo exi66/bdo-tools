@@ -1,11 +1,8 @@
-import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/ui/dialog';
-import { DialogFrame } from '@/sieges/components/dialog-frame';
-import { Kbd, KbdGroup } from '@/components/ui/kbd';
+import { KeysFrame, type KeyRow } from '@/components/keys-frame';
+import { Kbd } from '@/components/ui/kbd';
 import { DRAW_TOOLS } from '@/sieges/components/map/draw-tools';
-
-type Row = [label: string, keys: ReactNode[]];
 
 /** Что сейчас можно: править свою карту, смотреть чужую или смотреть за автором, ничего не трогая. */
 export type HotkeysMode = 'edit' | 'view' | 'stream';
@@ -20,12 +17,12 @@ interface HotkeysDialogProps {
 function HotkeysDialog({ open, onOpenChange, mode }: HotkeysDialogProps) {
   const { t } = useTranslation();
   const edit = mode === 'edit';
-  const pasteMap: Row = [t('hotkeys.paste_map'), ['Ctrl', 'V']];
-  const always: Row[] = [
+  const pasteMap: KeyRow = [t('hotkeys.paste_map'), ['Ctrl', 'V']];
+  const always: KeyRow[] = [
     [t('hotkeys.theme'), ['D']],
     [t('hotkeys.help'), ['?']],
   ];
-  const actions: Row[] = edit
+  const actions: KeyRow[] = edit
     ? [
         [t('draw.undo'), ['Ctrl', 'Z']],
         [t('draw.redo'), ['Ctrl', 'Y']],
@@ -35,9 +32,9 @@ function HotkeysDialog({ open, onOpenChange, mode }: HotkeysDialogProps) {
         ...always,
       ]
     : [pasteMap, ...always];
-  const zoom: Row = [t('hotkeys.zoom'), [t('hotkeys.keys.wheel')]];
-  const openCard: Row = [t('hotkeys.open_card'), [t('hotkeys.keys.left')]];
-  const mouse: Row[] = edit
+  const zoom: KeyRow = [t('hotkeys.zoom'), [t('hotkeys.keys.wheel')]];
+  const openCard: KeyRow = [t('hotkeys.open_card'), [t('hotkeys.keys.left')]];
+  const mouse: KeyRow[] = edit
     ? [
         zoom,
         [t('hotkeys.middle_pan'), [t('hotkeys.keys.middle')]],
@@ -48,43 +45,19 @@ function HotkeysDialog({ open, onOpenChange, mode }: HotkeysDialogProps) {
       ? [zoom, openCard]
       : [];
 
-  const sections: [string, Row[]][] = [
-    [t('hotkeys.tools'), edit ? DRAW_TOOLS.map(({ labelKey, hotkey }): Row => [t(labelKey), [hotkey]]) : []],
+  const sections: [string, KeyRow[]][] = [
+    [t('hotkeys.tools'), edit ? DRAW_TOOLS.map(({ labelKey, hotkey }): KeyRow => [t(labelKey), [hotkey]]) : []],
     [t('hotkeys.actions'), actions],
     [t('hotkeys.mouse'), mouse],
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogFrame
+      <KeysFrame
         title={t('hotkeys.title')}
         description={<Trans i18nKey="hotkeys.reopen" components={{ kbd: <Kbd /> }} />}
-        className="sm:max-w-2xl"
-      >
-        <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
-          {sections
-            .filter(([, rows]) => rows.length)
-            .map(([title, rows]) => (
-              <section key={title}>
-                <h3 className="mb-3 border-b pb-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                  {title}
-                </h3>
-                <ul className="flex flex-col gap-1.5">
-                  {rows.map(([label, keys]) => (
-                    <li key={label} className="flex items-center justify-between gap-3">
-                      <span>{label}</span>
-                      <KbdGroup className="shrink-0">
-                        {keys.map((key, i) => (
-                          <Kbd key={i}>{key}</Kbd>
-                        ))}
-                      </KbdGroup>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-        </div>
-      </DialogFrame>
+        sections={sections}
+      />
     </Dialog>
   );
 }

@@ -2,7 +2,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
+import { reportCrashes } from '../report.ts';
 
+reportCrashes('migrate');
 const dir = join(import.meta.dirname, '..', '..', 'db', 'migrations');
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();

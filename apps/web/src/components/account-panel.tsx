@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FavoriteReplays } from '@/components/account/favorite-replays';
 import { LinkList } from '@/components/account/link-list';
 import { PlayerSearch } from '@/components/account/player-search';
 import { LinkGuide } from '@/components/link-guide';
@@ -62,6 +63,7 @@ export function AccountPanel({ apiUrl, region: chosen }: Props) {
           {t('account.hideInDiscord')}
         </Label>
       )}
+      <FavoriteReplays />
       <PlayerSearch
         apiUrl={apiUrl}
         region={chosen}

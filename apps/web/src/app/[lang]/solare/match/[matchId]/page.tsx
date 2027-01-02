@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Crumbs } from '@/components/crumbs';
+import { ReplayFile } from '@/components/match/file';
 import { MatchLog } from '@/components/match/log';
 import { ReplayPlayer } from '@/components/match/player';
 import { ReplayQueue } from '@/components/match/queue';
@@ -51,13 +52,17 @@ export default async function MatchPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <Crumbs
-        items={[
-          { label: t('nav.leaderboard'), href: ladderPath(match.region) },
-          ...(viewer ? [{ label: viewer.nickname, href: playerPath(match.region, viewer.user_no) }] : []),
-          { label: `${t('match.title')} #${matchId}` },
-        ]}
-      />
+      {/* What can be done with the match's file is across from where one is. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <Crumbs
+          items={[
+            { label: t('nav.leaderboard'), href: ladderPath(match.region) },
+            ...(viewer ? [{ label: viewer.nickname, href: playerPath(match.region, viewer.user_no) }] : []),
+            { label: `${t('match.title')} #${matchId}` },
+          ]}
+        />
+        <ReplayFile matchId={match.match_id} />
+      </div>
       <MatchSummary data={data} left={left} viewerNo={viewer?.user_no} />
       {match.has_track && match.arena_x !== null && match.arena_z !== null && timed && (
         <ReplayPlayer

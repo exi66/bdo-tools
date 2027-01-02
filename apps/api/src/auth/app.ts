@@ -1,8 +1,10 @@
 // HTTP routes: Better Auth's own under /api/auth, and the player links. Everything that changes data
 // goes through here; statistics are served read-only by PostgREST.
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { cors } from 'hono/cors';
 import { createMiddleware } from 'hono/factory';
+import { routePath } from 'hono/route';
 import type pg from 'pg';
 import type { AuthConfig } from './config.ts';
 import { mapRoutes } from '../map/routes.ts';
@@ -11,8 +13,10 @@ import { umaruRoutes } from '../umaru/routes.ts';
 import { snapshots } from '../umaru/store.ts';
 import { adminLinkRoutes, hiddenInDiscord, hideInDiscord, linksOf, myLinkRoutes } from './links.ts';
 import { bodyOf } from '../http.ts';
+import { report } from '../report.ts';
 import { seasonRoutes } from './seasons.ts';
 import { permissionsOf, type Permission } from './permissions.ts';
+import { myReplayRoutes, replayFileRoutes } from './replay-files.ts';
 import { replayRoutes } from './replays.ts';
 import { roleRoutes, userRoutes } from './roles.ts';
 
@@ -45,6 +49,12 @@ const ADMIN_AREAS: Record<string, Permission> = {
 export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth, catalog = loadCatalog) {
   const app = new Hono<Env>();
 
+  app.onError((error, c) => {
+    if (error instanceof HTTPException) return error.getResponse();
+    // By the route and not the address, which has the ids of people.
+    void report(`API ${c.req.method} ${routePath(c)}`, error);
+    return c.text('Internal Server Error', 500);
+  });
   app.get('/health', (c) => c.text('ok'));
   app.use(
     '/api/*',
@@ -59,6 +69,12 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth, 
     }),
   );
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+  app.route(
+    '/api/replays',
+    replayFileRoutes(pool, config.replayKeepMs, async (headers) => {
+      return (await auth.api.getSession({ headers }))?.user.id ?? null;
+    }),
+  );
 
   const signedIn = createMiddleware<Env>(async (c, next) => {
     // The session is a cookie, so a change must come from our own site and not from any page the user opens.
@@ -103,6 +119,7 @@ export function createApp(config: AuthConfig, pool: pg.Pool, auth: SessionAuth, 
   app.route('/api/admin/roles', roleRoutes(pool));
   app.route('/api/admin/users', userRoutes(pool));
   app.route('/api/admin/replays', replayRoutes(pool));
+  app.route('/api/me/replays', myReplayRoutes(pool));
   app.route('/api/me/umaru', umaruRoutes(pool, catalog));
   app.get('/api/umaru/items', async (c) => c.json(await catalog()));
   app.get('/api/umaru/market', async (c) => c.json(await snapshots(pool)));
