@@ -9,11 +9,11 @@ type Props = { params: Promise<{ region: string }> };
 
 /** The territories and the game's region keys of their castles. */
 const TERRITORIES = [
-  { key: 5, name: 'balenos', color: '#2a4149', banner: '/territories/balenos.png' },
-  { key: 32, name: 'serendia', color: '#343d17', banner: '/territories/serendia.png' },
-  { key: 77, name: 'calpheon', color: '#601413', banner: '/territories/calpheon.png' },
-  { key: 202, name: 'mediah', color: '#283a30', banner: '/territories/mediah.png' },
-  { key: 229, name: 'valencia', color: '#302533', banner: '/territories/valencia.png' },
+  { key: 5, name: 'balenos', color: '#2a4149', banner: '/sieges/territories/balenos.png' },
+  { key: 32, name: 'serendia', color: '#343d17', banner: '/sieges/territories/serendia.png' },
+  { key: 77, name: 'calpheon', color: '#601413', banner: '/sieges/territories/calpheon.png' },
+  { key: 202, name: 'mediah', color: '#283a30', banner: '/sieges/territories/mediah.png' },
+  { key: 229, name: 'valencia', color: '#302533', banner: '/sieges/territories/valencia.png' },
 ] as const;
 
 const COLUMNS = 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem]';

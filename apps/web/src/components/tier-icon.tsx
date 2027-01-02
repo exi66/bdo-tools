@@ -15,7 +15,7 @@ export function TierIcon({ rating, place, className }: { rating: number; place?:
       {/* Small files of our own: there is nothing for the image optimizer to do. */}
       {/* oxlint-disable-next-line nextjs/no-img-element */}
       <img
-        src={`/arena/tiers/${tier}.webp`}
+        src={`/solare/tiers/${tier}.webp`}
         alt={name}
         loading="lazy"
         width={96}

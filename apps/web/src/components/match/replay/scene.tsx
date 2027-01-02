@@ -15,7 +15,7 @@ import { Badge, KillFeed, Portrait } from './markers';
 import { Stage, type Spot, type Stroke } from './stage';
 
 /** Where the models of the arenas are, made by bdo-area-extractor. */
-const ARENA_URL = process.env.NEXT_PUBLIC_ARENA_URL || '/arena/3d';
+const ARENA_URL = process.env.NEXT_PUBLIC_ARENA_URL || '/solare/3d';
 const TRAIL_MS = 3000;
 /** A trail is drawn in parts, each wider and stronger than the one before. */
 const TRAIL = [

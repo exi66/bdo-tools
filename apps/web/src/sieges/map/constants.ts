@@ -33,7 +33,7 @@ export const WORLD_RING: LatLngTuple[] = [
 ];
 
 /** Тайлы собраны из клиента игры (см. README); адрес своего сервера можно переопределить через NEXT_PUBLIC_TILE_URL (при сборке). */
-export const TILE_URL: string = process.env.NEXT_PUBLIC_TILE_URL || 'https://tiles.sieges.bdo.exi.moe/{z}/{x}_{y}.webp';
+export const TILE_URL: string = process.env.NEXT_PUBLIC_TILE_URL || 'https://tiles.bdo.exi.moe/{z}/{x}_{y}.webp';
 /** Те же тайлы на GitHub Pages: запасной источник, включается в меню слоёв. */
 export const GITHUB_TILE_URL = 'https://exi66.github.io/bdo-map-tiles/{z}/{x}_{y}.webp';
 

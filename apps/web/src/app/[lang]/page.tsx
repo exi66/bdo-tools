@@ -2,7 +2,7 @@ import { Bot } from 'lucide-react';
 import type { Metadata } from 'next';
 import { BrandLogo } from '@/components/brand-logo';
 import { Link } from '@/components/link';
-import { SiegesIcon } from '@/components/sieges-icon';
+import SiegesIcon from '@/assets/map/castle.svg';
 import { SolareIcon } from '@/components/solare-icon';
 import { getTranslation } from '@/lib/server';
 
@@ -16,7 +16,12 @@ export default async function HomePage() {
   const { t } = await getTranslation();
   const tools = [
     { href: '/solare', title: t('nav.solare'), text: t('solare.description'), icon: <SolareIcon aria-hidden /> },
-    { href: '/sieges', title: t('nav.sieges'), text: t('sieges.description'), icon: <SiegesIcon aria-hidden /> },
+    {
+      href: '/sieges',
+      title: t('nav.sieges'),
+      text: t('sieges.description'),
+      icon: <SiegesIcon aria-hidden width={24} height={24} />,
+    },
     { href: '/umaru', title: t('nav.umaru'), text: t('umaru.description'), icon: <Bot aria-hidden /> },
   ];
   return (

@@ -10,4 +10,4 @@ next-env.d.ts
 *.log
 
 # The models of the arenas are not kept in git.
-apps/web/public/arena/3d/
+apps/web/public/solare/3d/

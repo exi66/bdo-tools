@@ -1,12 +1,7 @@
 import L from 'leaflet';
 import type { MarkerType, UserMarker } from '@/sieges/types/map';
 import { DEFAULT_ICON, escapeHtml, isMarkerIcon } from '@/sieges/map/markers';
-import castleSvg from '@/sieges/assets/icons/castle-marker.svg';
-import nodeSvg from '@/sieges/assets/icons/node-marker.svg';
-
-// Next gives an imported picture as an object.
-const castleMarker = castleSvg.src as string;
-const nodeMarker = nodeSvg.src as string;
+import { CASTLE_PIN, NODE_PIN } from '@/sieges/map/pin';
 
 // Классы пишутся целиком, чтобы Tailwind нашёл их при сканировании исходников.
 /** Подпись под значком: шрифт и подложка как у панели инструментов (FRAME_SURFACE в frame.tsx). */
@@ -21,13 +16,13 @@ const NODE_LABEL_CLASS = `${PLATE_CLASS} left-1/2 bg-popover/60`;
 const NODE_ICON_WIDTH = 28;
 const NODE_ICON_HEIGHT = 32;
 
-function createImageIcon(src: string, label: string) {
+function createPinIcon(pin: string, label: string) {
   const text = escapeHtml(label);
 
   return L.divIcon({
     className: 'custom-marker',
     html: `<div class="relative w-full h-full">
-      <img src="${src}" alt="${text}" class="w-full h-full" />
+      ${pin}
       <div class="${NODE_LABEL_CLASS}">${text}</div>
     </div>`,
     iconSize: [NODE_ICON_WIDTH, NODE_ICON_HEIGHT],
@@ -35,9 +30,9 @@ function createImageIcon(src: string, label: string) {
   });
 }
 
-export const createNodeIcon = (label: string) => createImageIcon(nodeMarker, label);
+export const createNodeIcon = (label: string) => createPinIcon(NODE_PIN, label);
 
-export const createCastleIcon = (label: string) => createImageIcon(castleMarker, label);
+export const createCastleIcon = (label: string) => createPinIcon(CASTLE_PIN, label);
 
 /* ---------- Другие люди на карте ---------- */
 

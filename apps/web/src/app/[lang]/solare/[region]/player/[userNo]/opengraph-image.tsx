@@ -1,4 +1,5 @@
 // The picture of a link to this page: the profile as a phone shows it, in tiles.
+import { CLASS_ICONS } from '@/components/class-icons';
 import { ImageResponse } from 'next/og';
 import { fraction, percent } from '@/lib/format';
 import { classLabel, stanceIcon } from '@/lib/game';
@@ -21,12 +22,10 @@ export default async function Image({ params }: Props) {
   // A class added to the game has no art yet.
   const art = async (type: string, ...file: string[]) => dataUrl(type, ...file).catch(() => null);
   const portrait = main && (await art('image/png', 'portraits', `circle_${main.class_id}.png`));
-  // As the site names a class: by the symbol of the stance, or of the class while none is chosen. The renderer reads no
-  // WebP, so the symbols of the stances are kept as PNG as well.
-  const stance = main && stanceIcon(main.class_id, main.skill_branch)?.replace('.webp', '.png').slice(1).split('/');
-  const symbol =
-    main &&
-    (stance ? await art('image/png', ...stance) : await art('image/svg+xml', 'classes', `${main.class_id}.svg`));
+  // As the site names a class: by the symbol of the stance, or of the class while none is chosen.
+  const stance = main && stanceIcon(main.class_id, main.skill_branch);
+  const symbol = stance && (await art('image/png', ...stance.slice(1).split('/')));
+  const ClassSymbol = main && !stance ? CLASS_ICONS[main.class_id] : undefined;
 
   const deaths = total(player, 'avg_deaths');
   const rating = standing?.rating ?? player.totals[0]?.last_rating;
@@ -67,7 +66,8 @@ export default async function Image({ params }: Props) {
           <div style={{ display: 'flex', fontSize: 32, color: MUTED }}>{`${region} · bdo.exi.moe`}</div>
           {main && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 32, color: MUTED }}>
-              {symbol && <img alt="" src={symbol} width={stance ? 36 : 44} height={44} />}
+              {symbol && <img alt="" src={symbol} width={36} height={44} />}
+              {ClassSymbol && <ClassSymbol width={44} height={44} style={{ color: '#ffffff' }} />}
               <div style={{ display: 'flex' }}>{classLabel(lng, main.class_id)}</div>
             </div>
           )}

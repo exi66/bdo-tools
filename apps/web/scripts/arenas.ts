@@ -1,7 +1,7 @@
 // The 3D models of the arenas are the game's and heavy, so they are not kept in git but in a Docker image that holds
 // nothing else. The site's image copies them out of the version named in the Dockerfile.
 //
-//   pnpm arenas:pull                          puts that version into public/arena/3d, for development
+//   pnpm arenas:pull                          puts that version into public/solare/3d, for development
 //   pnpm arenas:publish <version> [folder]    pushes the models of the folder and names the version in the Dockerfile
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const DOCKERFILE = join(ROOT, 'Dockerfile');
-const MODELS = join(ROOT, 'apps', 'web', 'public', 'arena', '3d');
+const MODELS = join(ROOT, 'apps', 'web', 'public', 'solare', '3d');
 const LINE = /^ARG ARENAS=(\S+):(\S+)$/m;
 const USAGE = 'arenas pull | arenas publish <version> [folder]';
 

@@ -13,7 +13,7 @@ RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.spl
 
 FROM pnpm AS web-build
 ENV NEXT_TELEMETRY_DISABLED=1
-# Where the site takes the arenas' 3D models from, if not from its own /arena/3d.
+# Where the site takes the arenas' 3D models from, if not from its own /solare/3d.
 ARG NEXT_PUBLIC_ARENA_URL
 ENV NEXT_PUBLIC_ARENA_URL=$NEXT_PUBLIC_ARENA_URL
 COPY apps/web/package.json apps/web/
@@ -44,7 +44,7 @@ WORKDIR /app
 COPY --from=web-build /app/apps/web/.next/standalone ./
 COPY --from=web-build /app/apps/web/.next/static apps/web/.next/static
 COPY --from=web-build /app/apps/web/public apps/web/public
-COPY --from=arenas / apps/web/public/arena/3d
+COPY --from=arenas / apps/web/public/solare/3d
 # The server writes its cache here (optimized images among it).
 RUN mkdir -p apps/web/.next/cache && chown node apps/web/.next/cache
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=5173 HOSTNAME=0.0.0.0

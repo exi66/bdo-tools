@@ -183,7 +183,7 @@ by bdo-area-extractor. Without a model the players are shown over a grid.
 
 The models are not kept in git: they are a Docker image of their own, `ghcr.io/exi66/bdo-arenas`, which the site's
 image copies them from (the version is in the [Dockerfile](Dockerfile)). For development `pnpm arenas:pull` puts
-them into `apps/web/public/arena/3d/`. New ones are published with `pnpm arenas:publish <version> [folder]`, which
+them into `apps/web/public/solare/3d/`. New ones are published with `pnpm arenas:publish <version> [folder]`, which
 needs `docker login ghcr.io` with a token that may write packages. To serve them from elsewhere (with CORS), build
 the site with `NEXT_PUBLIC_ARENA_URL`.
 
@@ -285,6 +285,6 @@ docker compose exec collector-solare node src/collector/reparse.ts
 
 ## License
 
-[MIT](LICENSE). The class symbols, portraits and models of the arenas (`apps/web/public`: `classes`, `portraits`,
-`arena`; the image `bdo-arenas`; and `src/components/class-icons.ts` made from the first) are the game's own art. So is the Arena's icon
+[MIT](LICENSE). The class symbols, portraits and models of the arenas (`apps/web/public`: `portraits`,
+`stances`, `solare`, `sieges/territories`; `apps/web/src/assets`; the image `bdo-arenas`) are the game's own art. So is the Arena's icon
 (`solare-icon.ts`, the favicons), traced from it. All of these belong to Pearl Abyss and are not covered by the license.

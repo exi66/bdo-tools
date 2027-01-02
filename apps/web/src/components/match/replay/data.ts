@@ -3,7 +3,7 @@ import type { MatchData } from '@/lib/api';
 import type { MatchTrack } from '@/lib/api/schemas';
 
 /** Emergency Escape (V), which everyone has, and how long it lasts as measured in the game. */
-export const ESCAPE = { skill: 92, ms: 7000, icon: '/arena/skills/92.webp' };
+export const ESCAPE = { skill: 92, ms: 7000, icon: '/solare/skills/92.webp' };
 
 export const SERIES = [
   { key: 'hp', max: 'maxHp', color: '#22b35a' },

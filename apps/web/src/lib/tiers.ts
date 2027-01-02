@@ -1,4 +1,4 @@
-// The ranks of the Arena of Solare, as the game draws them: public/arena/tiers/<n>.webp.
+// The ranks of the Arena of Solare, as the game draws them: public/solare/tiers/<n>.webp.
 
 /** From this rating the best places of a region have ranks of their own. */
 const TOP_RATING = 2401;
