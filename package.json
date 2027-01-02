@@ -14,7 +14,9 @@
     "format": "pnpm -r format",
     "format:check": "pnpm -r format:check",
     "docker:up": "docker compose up -d --build",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "arenas:pull": "node apps/web/scripts/arenas.ts pull",
+    "arenas:publish": "node apps/web/scripts/arenas.ts publish"
   },
   "packageManager": "pnpm@12.26.0",
   "engines": {

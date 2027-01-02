@@ -1,5 +1,10 @@
 # Two images: `web` is the site; `api` is everything else of this repository, and each of its services is
 # a container of its own with its own command (deploy/compose.yml).
+
+# The 3D models of the arenas, not kept in git: `pnpm arenas:publish` puts them there and changes this line.
+ARG ARENAS=ghcr.io/exi66/bdo-arenas:1
+FROM ${ARENAS} AS arenas
+
 FROM node:24-alpine AS pnpm
 # pnpm version comes from "packageManager" in package.json
 WORKDIR /app
@@ -39,6 +44,7 @@ WORKDIR /app
 COPY --from=web-build /app/apps/web/.next/standalone ./
 COPY --from=web-build /app/apps/web/.next/static apps/web/.next/static
 COPY --from=web-build /app/apps/web/public apps/web/public
+COPY --from=arenas / apps/web/public/arena/3d
 # The server writes its cache here (optimized images among it).
 RUN mkdir -p apps/web/.next/cache && chown node apps/web/.next/cache
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=5173 HOSTNAME=0.0.0.0

@@ -34,7 +34,8 @@ What admins should hear once whatever restarts is `alerts.ts` (kept in the datab
   volume of its own, mounted at `<REPLAY_DIR>/favorites`). `collector/files.ts` is the only place that knows.
 - The player is `components/match/replay/`: React for what lies over the view, plain three.js in `stage.ts`. Its keys
   are `use-keys.ts` and are listed in `keys-dialog.tsx`; a button with a key names it in its hint.
-- The arena models (`public/arena/3d/<x>_<z>.glb`, the centre of the arena) are made by bdo-arena-3d from the client.
+- The arena models (`public/arena/3d/<x>_<z>.glb`, the centre of the arena) are made by bdo-area-extractor from the client.
+  They are never committed: `pnpm arenas:pull` fetches them, `pnpm arenas:publish` publishes new ones (README).
 
 ## Commands
 

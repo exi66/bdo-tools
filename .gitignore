@@ -8,3 +8,6 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 *.log
+
+# The models of the arenas are not kept in git.
+apps/web/public/arena/3d/

@@ -179,8 +179,13 @@ Matches parsed before are queued with `docker compose exec replay-worker node sr
 their saved files.
 
 The site plays a match back over a 3D model of the arena, `<x>_<z>.glb` of its centre, made from the game client
-by bdo-arena-3d. The models are in `apps/web/public/arena/3d/`; to serve them from elsewhere (with CORS),
-build the site with `NEXT_PUBLIC_ARENA_URL`. Without a model the players are shown over a grid.
+by bdo-area-extractor. Without a model the players are shown over a grid.
+
+The models are not kept in git: they are a Docker image of their own, `ghcr.io/exi66/bdo-arenas`, which the site's
+image copies them from (the version is in the [Dockerfile](Dockerfile)). For development `pnpm arenas:pull` puts
+them into `apps/web/public/arena/3d/`. New ones are published with `pnpm arenas:publish <version> [folder]`, which
+needs `docker login ghcr.io` with a token that may write packages. To serve them from elsewhere (with CORS), build
+the site with `NEXT_PUBLIC_ARENA_URL`.
 
 ## A new replay format
 
@@ -280,6 +285,6 @@ docker compose exec collector-solare node src/collector/reparse.ts
 
 ## License
 
-[MIT](LICENSE). The class symbols, portraits and models of the arenas in `apps/web/public` (`classes`, `portraits`,
-`arena`, and `src/components/class-icons.ts` made from the first) are the game's own art. So is the Arena's icon
+[MIT](LICENSE). The class symbols, portraits and models of the arenas (`apps/web/public`: `classes`, `portraits`,
+`arena`; the image `bdo-arenas`; and `src/components/class-icons.ts` made from the first) are the game's own art. So is the Arena's icon
 (`solare-icon.ts`, the favicons), traced from it. All of these belong to Pearl Abyss and are not covered by the license.

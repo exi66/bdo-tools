@@ -7,3 +7,5 @@
 .playwright-mcp
 data
 apps/api/data
+# The arenas' models come from their own image, see Dockerfile.
+apps/web/public/arena/3d
