@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { ReplayFiles } from '../src/collector/files.ts';
 import { parsePlayer } from '../src/parser/player.ts';
+import { nameFiles } from '../src/parser/index.ts';
 
 // A player file with three points of the way and one or two records in every section read.
 function playerFile(): Buffer {
@@ -89,4 +90,21 @@ test('held files take only their room, and what is held stays', async () => {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('a player who came back is given the file that nobody else claims', () => {
+  const roster = [
+    { id: 1, nickname: 'stayed' },
+    { id: 2, nickname: 'returned' },
+  ];
+  const warnings: string[] = [];
+  nameFiles(roster, ['1.rep', '3.rep', '4_Monster.rep', 'version.rep'], warnings);
+  assert.deepEqual(
+    roster.map((p) => p.id),
+    [1, 3],
+  );
+  assert.deepEqual(warnings, []);
+  // With two lost there is no telling whose is whose.
+  nameFiles(roster, ['5.rep', '6.rep'], warnings);
+  assert.deepEqual(warnings, ['no player file of stayed, returned']);
 });
