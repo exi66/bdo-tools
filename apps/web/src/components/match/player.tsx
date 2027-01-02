@@ -11,7 +11,7 @@ import { MatchTrack } from '@/lib/api/schemas';
 import { toastError } from '@/lib/toast';
 import type { PlaybackProps } from './replay/playback';
 
-// Leaflet needs a window as soon as it is imported.
+// It reads what the browser has kept as soon as it is made.
 const Playback = dynamic(() => import('./replay/playback').then((m) => m.Playback), {
   ssr: false,
   loading: () => <Spinner className="mx-auto my-8" />,
