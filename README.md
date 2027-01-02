@@ -20,21 +20,11 @@ standalone Python parser in [docs/solare_ref.py](docs/solare_ref.py).
 
 ```sh
 docker compose up -d --build
-docker compose logs -f app
+docker compose logs -f
 ```
 
-The site is at `http://127.0.0.1:5173`, the API at `http://127.0.0.1:3000`. `docker compose down` stops everything and keeps the data.
-
-There are two containers: `postgres`, and `app` with everything else. `app` applies the
-[migrations](apps/api/db/migrations) on start, then runs these; if one stops, the container restarts.
-
-| Process   | Port | Role                                 |
-| --------- | ---- | ------------------------------------ |
-| web       | 5173 | the site                             |
-| postgrest | 3000 | read-only HTTP API                   |
-| auth      | 3001 | Discord sign-in and player links     |
-| collector |      | rank list, match details and replays |
-| rotation  |      | removes old replay files and tracks  |
+The site is at `http://127.0.0.1:5173`, the API at `http://127.0.0.1:3000`. `docker compose down` stops everything
+and keeps the data. The containers are those of production (see Deploy) and a `postgres` of their own.
 
 ## Sign-in and player links
 
@@ -72,10 +62,14 @@ Find a player's `userNo` through `/leaderboard?region=eq.EU&current=is.true&nick
 
 ## Site
 
-Pages are rendered on the server: leaderboard, classes, a page per player at `/player/<region>/<userNo>`
-(with a preview for links sent to Discord and others) and per match at `/match/<id>`, the profile with player links
-and the list of claims for admins. Russian and English. Class and stance names live in
+Pages are rendered on the server: the ladder at `/solare/<region>`, classes, a page per player and per match
+(`/solare/match/<id>`, with previews for links sent to Discord and others), the profile with player links, the
+admin page, the siege map and Umaru. Russian and English. Class and stance names live in
 [apps/web/src/messages](apps/web/src/messages).
+
+A match with a replay parsed (see Replay player) is played back in 3D: the players on the arena with their HP,
+mana, stamina and skills, a timeline of each round, full screen, a camera that follows the fight and the keys of a
+video player. Its replay file can be downloaded while it is kept.
 
 | Variable    | Meaning                                 |
 | ----------- | --------------------------------------- |
@@ -286,6 +280,6 @@ docker compose exec collector-solare node src/collector/reparse.ts
 
 ## License
 
-[MIT](LICENSE). The class symbols and portraits in `apps/web/public` (`classes`, `portraits`, and
-`src/components/class-icons.ts` made from the former) are the game's own art. So is the Arena's icon
+[MIT](LICENSE). The class symbols, portraits and models of the arenas in `apps/web/public` (`classes`, `portraits`,
+`arena`, and `src/components/class-icons.ts` made from the first) are the game's own art. So is the Arena's icon
 (`solare-icon.ts`, the favicons), traced from it. All of these belong to Pearl Abyss and are not covered by the license.
